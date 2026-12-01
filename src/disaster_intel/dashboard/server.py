@@ -179,8 +179,8 @@ def list_events() -> list[dict[str, Any]]:
             "district": "Uttara Kannada (Ankola Taluk)",
             "hazard_type": "landslide",
             "dates": "08 Jul 2024 - 20 Jul 2024",
-            "focal_coords": [14.98, 74.30],
-            "ground_truth_records": "KSDMA NH-66 Incident Survey",
+            "focal_coords": [14.6036, 74.3712],
+            "ground_truth_records": "GSI Field Season 2024-25 & KSDMA NH-66 Survey",
             "lead_time_achieved": "48 Hours Advance Hazard Indicator",
             "description": (
                 "Catastrophic mass wasting event triggered by compound rootzone saturation "
@@ -285,13 +285,13 @@ def get_ground_truth(event_id: str) -> dict[str, Any]:
                 )
 
     elif event_id == "shirur_2024":
-        # Shirur Hill Collapse Epicenter & Debris Corridor
+        # Shirur Hill Collapse Epicenter & Debris Corridor (NH-66 Chainage 148.000)
         features.append(
             {
                 "type": "Feature",
                 "geometry": {
                     "type": "Point",
-                    "coordinates": [74.6186, 14.2818],
+                    "coordinates": [74.3712, 14.6036],
                 },
                 "properties": {
                     "kind": "incident_epicenter",
@@ -310,11 +310,11 @@ def get_ground_truth(event_id: str) -> dict[str, Any]:
                     "type": "Polygon",
                     "coordinates": [
                         [
-                            [74.6150, 14.2840],
-                            [74.6220, 14.2835],
-                            [74.6210, 14.2790],
-                            [74.6140, 14.2800],
-                            [74.6150, 14.2840],
+                            [74.3676, 14.6058],
+                            [74.3746, 14.6053],
+                            [74.3736, 14.6008],
+                            [74.3666, 14.6018],
+                            [74.3676, 14.6058],
                         ]
                     ],
                 },
@@ -524,7 +524,7 @@ def get_live_radar(refresh: bool = False) -> dict[str, Any]:
     advisories: list[dict[str, Any]] = []
 
     # 1. Weather (sample top 4 focal nodes)
-    sample_nodes = [(14.98, 74.30), (12.42, 75.74), (13.34, 74.74), (14.80, 74.13)]
+    sample_nodes = [(14.6036, 74.3712), (12.42, 75.74), (13.34, 74.74), (14.80, 74.13)]
     try:
         w_readings = weather_adapter.fetch_grid_nodes(coords=sample_nodes, past_days=1)
         raw_readings.extend(w_readings)
@@ -573,20 +573,33 @@ def get_live_radar(refresh: bool = False) -> dict[str, Any]:
     except Exception as e:
         print(f"[Live] USGS fetch error: {e}")
 
-    # 5. Sentinel-1 SAR catalog
+    # 5. Sentinel-1 SAR (MPC STAC + windowed COG backscatter/water ingestion)
     s1_orbits: list[str] = []
     try:
-        cdse_start = (now_utc - timedelta(days=30)).strftime("%Y-%m-%dT00:00:00.000Z")
-        cdse_end = now_utc.strftime("%Y-%m-%dT23:59:59.000Z")
-        s1_products = sentinel1_adapter.query_cdse_catalog(
-            bbox=(11.9, 74.0, 15.5, 76.0),
-            start_date=cdse_start,
-            end_date=cdse_end,
-            limit=2,
+        s1_meta, s1_readings = sentinel1_adapter.fetch_and_ingest_mpc_scene(
+            bbox=(74.25, 14.48, 74.50, 14.72),
+            start_dt=now_utc - timedelta(days=30),
+            end_dt=now_utc,
+            overview_level=2,
+            step=4,
+            apply_lee_filter=True,
+            adaptive_otsu=True,
         )
-        s1_orbits = [p.get("name", "Sentinel-1 SAR")[:32] for p in s1_products]
-    except Exception as e:
-        print(f"[Live] Sentinel-1 check error: {e}")
+        raw_readings.extend(s1_readings)
+        s1_orbits = [str(s1_meta.get("scene_id", "Sentinel-1 RTC"))[:36]]
+    except Exception:
+        try:
+            cdse_start = (now_utc - timedelta(days=30)).strftime("%Y-%m-%dT00:00:00.000Z")
+            cdse_end = now_utc.strftime("%Y-%m-%dT23:59:59.000Z")
+            s1_products = sentinel1_adapter.query_cdse_catalog(
+                bbox=(74.0, 11.9, 76.0, 15.5),
+                start_date=cdse_start,
+                end_date=cdse_end,
+                limit=2,
+            )
+            s1_orbits = [p.get("name", "Sentinel-1 SAR")[:32] for p in s1_products]
+        except Exception as e:
+            print(f"[Live] Sentinel-1 check error: {e}")
 
     # Discretize observations
     observations: list[Observation] = []
@@ -614,6 +627,7 @@ def get_live_radar(refresh: bool = False) -> dict[str, Any]:
     # Scan active cells
     top_cells: list[dict[str, Any]] = []
     monitored_cells = [
+        "8760ad372ffffff",
         "8760a9931ffffff",
         "8760a9900ffffff",
         "8760a9824ffffff",

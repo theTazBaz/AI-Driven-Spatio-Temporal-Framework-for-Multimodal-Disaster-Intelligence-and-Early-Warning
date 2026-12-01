@@ -115,8 +115,8 @@ class GroundTruthCatalog:
 
     def load_shirur_2024(self) -> DisasterEvent:
         """Load 2024 Shirur landslide ground truth."""
-        # Shirur NH-66 collapse site: lat 14.2818, lon 74.6186
-        epicenter_cell = self.grid.latlng_to_cell(14.2818, 74.6186)
+        # GSI-reported NH-66 Chainage 148.000 Shirur landslide site: 14.6036 N, 74.3712 E
+        epicenter_cell = self.grid.latlng_to_cell(14.6036, 74.3712)
         # Include immediate topological neighbors affected by hill collapse and debris flow
         import h3
 
@@ -137,9 +137,11 @@ class GroundTruthCatalog:
             end_date=datetime(2024, 7, 20, 23, 59, tzinfo=UTC),
             positive_cells=frozenset(affected),
             metadata={
-                "source": "KSDMA & District Administration Incident Assessment",
-                "epicenter_lat": 14.2818,
-                "epicenter_lon": 74.6186,
+                "source": (
+                    "GSI Field Season 2024-25 & KSDMA NH-66 Chainage 148.000 Incident Survey"
+                ),
+                "epicenter_lat": 14.6036,
+                "epicenter_lon": 74.3712,
                 "taluk": "Ankola",
                 "unique_positive_cells": len(affected),
             },

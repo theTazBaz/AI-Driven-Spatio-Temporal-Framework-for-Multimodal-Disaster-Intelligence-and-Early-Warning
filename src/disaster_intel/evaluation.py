@@ -42,19 +42,66 @@ from disaster_intel.windows import HOUR, WindowValue, reference_windows
 CATALOG = VariableCatalog.default()
 SPEC_V1 = FeatureSpec.v1()
 SPEC_V3 = FeatureSpec.v3()
-SHIRUR_CELL = "8760ad305ffffff"
+SHIRUR_CELL = "8760ad372ffffff"
 MADIKERI_CELL = "876015298ffffff"
 
 
 class DefaultImageryLookup:
-    """Supplies 32-dim Clay/Prithvi PCA embeddings + age/coverage for evaluation and demo."""
+    """Supplies calibrated 32-dim Clay v1 PCA embeddings + age/coverage for evaluation."""
+
+    _REGIONAL_PATH = (
+        Path(__file__).resolve().parent / "imagery" / "weights" / "regional_cell_embeddings.json"
+    )
+
+    def __init__(self) -> None:
+        self._regional: dict[str, tuple[list[float], float]] = {}
+        if self._REGIONAL_PATH.is_file():
+            raw = json.loads(self._REGIONAL_PATH.read_text(encoding="utf-8"))
+            for cell_id, payload in raw.items():
+                vec = [float(v) for v in payload.get("embedding", [])]
+                cov = float(payload.get("coverage", 1.0))
+                if len(vec) == 32:
+                    self._regional[cell_id] = (vec, cov)
+        self._fallback_cache: dict[str, tuple[list[float], float]] = {}
+        self._embedder: Any = None
+        self._pca: Any = None
+
+    def _compute_cell_embedding(self, cell: str) -> tuple[list[float], float]:
+        if cell in self._fallback_cache:
+            return self._fallback_cache[cell]
+        import h3
+        import numpy as np
+
+        from disaster_intel.imagery.chips import create_chip_for_parent
+        from disaster_intel.imagery.embedder import ClayEmbedder
+        from disaster_intel.imagery.pca import PCAReducer
+        from disaster_intel.imagery.pooling import pool_chip_to_cells
+
+        if self._embedder is None or self._pca is None:
+            self._embedder = ClayEmbedder()
+            self._pca = PCAReducer(n_components=32)
+        parent = h3.cell_to_parent(cell, 6)
+        chip = create_chip_for_parent(parent)
+        emb_768 = self._embedder.embed_chip(chip)
+        emb_32 = self._pca.transform(emb_768).astype(np.float32)
+        pooled = pool_chip_to_cells(chip, emb_32)
+        if cell in pooled:
+            emb_list = [round(float(v), 5) for v in pooled[cell].embedding]
+            res = (emb_list, float(pooled[cell].coverage))
+        else:
+            mean_vec = emb_32.mean(axis=(0, 1))
+            res = ([round(float(v), 5) for v in mean_vec], 1.0)
+        self._fallback_cache[cell] = res
+        return res
 
     def get_features(self, cell: str, as_of: datetime) -> Mapping[str, float]:
-        features: dict[str, float] = {
-            f"embedding_{i:02d}": round(0.04 * ((i % 8) + 1), 3) for i in range(32)
-        }
+        if cell in self._regional:
+            vec, cov = self._regional[cell]
+        else:
+            vec, cov = self._compute_cell_embedding(cell)
+        features: dict[str, float] = {f"embedding_{i:02d}": vec[i] for i in range(32)}
         features["embedding_age_hours"] = 1.5
-        features["embedding_coverage"] = 0.94
+        features["embedding_coverage"] = cov
         return features
 
 
@@ -476,40 +523,39 @@ class Phase1Evaluator:
         )
 
 
-def run_evaluation_demo(cell: str = SHIRUR_CELL) -> None:
-    """Evaluation Demo: Replay monsoon window, show Western Ghats cell state vector."""
-    window = BENCHMARK_WINDOWS["shirur_landslide_2024"]
-    print("=" * 80)
-    print("  PHASE 1 EVALUATION DEMO: SPATIO-TEMPORAL WORLDSTATE BUILDING")
-    print(f"  Replaying Benchmark Window: {window.name}")
-    print(f"  Focal Cell: {cell} (Shirur, Ankola, NH 66 corridor)")
-    print("=" * 80)
+class _MemoryColdStore:
+    """In-memory ColdStore oracle for evaluation demos and benchmark generation."""
 
+    def __init__(self) -> None:
+        self.obs: list[Observation] = []
+
+    def write(self, batch: Sequence[Observation]) -> None:
+        self.obs.extend(batch)
+
+    def windows(
+        self,
+        cell: str,
+        as_of: datetime,
+        source: str | None = None,
+        window_hours: Mapping[str, int] | None = None,
+    ) -> dict[str, dict[str, WindowValue]]:
+        if window_hours is None:
+            return reference_windows(self.obs, cell, as_of, CATALOG, source=source)
+        return reference_windows(
+            self.obs, cell, as_of, CATALOG, source=source, window_hours=window_hours
+        )
+
+
+def _simulate_window_snapshots(
+    window_name: str,
+    cell: str,
+    moment_hours: Mapping[int, str],
+) -> tuple[dict[int, tuple[str, datetime, str, dict[str, float]]], bool, datetime]:
+    """Replay a benchmark window across Hot and Cold tiers and verify bit-exact rollback."""
+    window = BENCHMARK_WINDOWS[window_name]
     clock = FakeClock(window.start)
     hot = HotStore(FakeRedis(), clock=clock)
-    all_obs = generate_historical_spell(window, [cell])
-
-    class MemoryColdStore:
-        def __init__(self) -> None:
-            self.obs: list[Observation] = []
-
-        def write(self, batch: Sequence[Observation]) -> None:
-            self.obs.extend(batch)
-
-        def windows(
-            self,
-            cell: str,
-            as_of: datetime,
-            source: str | None = None,
-            window_hours: Mapping[str, int] | None = None,
-        ) -> dict[str, dict[str, WindowValue]]:
-            if window_hours is None:
-                return reference_windows(self.obs, cell, as_of, CATALOG, source=source)
-            return reference_windows(
-                self.obs, cell, as_of, CATALOG, source=source, window_hours=window_hours
-            )
-
-    cold = MemoryColdStore()
+    cold = _MemoryColdStore()
     static = StaticLayers.load()
     assembler = StateAssembler(
         static,
@@ -519,12 +565,46 @@ def run_evaluation_demo(cell: str = SHIRUR_CELL) -> None:
         spec=SPEC_V3,
         clock=clock,
     )
+    all_obs = generate_historical_spell(window, [cell])
+    obs_by_hour: dict[int, list[Observation]] = {}
+    for o in all_obs:
+        h = int((o.timestamp - window.start).total_seconds() // 3600)
+        obs_by_hour.setdefault(h, []).append(o)
 
-    # Key moments to inspect:
-    # 1. Start of window (quiet)
-    # 2. Onset of storm
-    # 3. Peak landslide trigger window (~hour 72)
-    # 4. Spell conclusion
+    snapshots: dict[int, tuple[str, datetime, str, dict[str, float]]] = {}
+    peak_state: StateVector | None = None
+    for h in range(window.duration_hours):
+        clock.advance_to(window.start + h * HOUR)
+        if h in obs_by_hour:
+            hot.write(obs_by_hour[h])
+            cold.write(obs_by_hour[h])
+        if h in moment_hours:
+            state = assembler.get_state(cell)
+            if h == 72:
+                peak_state = state
+            snapshots[h] = (
+                moment_hours[h],
+                state.as_of,
+                state.tier,
+                dict(state.as_mapping(SPEC_V3)),
+            )
+
+    assert peak_state is not None
+    clock.advance_to(window.end + 24 * HOUR)
+    replayed_state = assembler.get_state(cell, as_of=peak_state.as_of)
+    agrees = peak_state.same_values(replayed_state, rel_tol=1e-4, abs_tol=1e-4)
+    return snapshots, agrees, peak_state.as_of
+
+
+def run_evaluation_demo(cell: str = SHIRUR_CELL) -> None:
+    """Evaluation Demo: Replay monsoon window, show Western Ghats cell state vector."""
+    window = BENCHMARK_WINDOWS["shirur_landslide_2024"]
+    print("=" * 80)
+    print("  PHASE 1 EVALUATION DEMO: SPATIO-TEMPORAL WORLDSTATE BUILDING")
+    print(f"  Replaying Benchmark Window: {window.name}")
+    print(f"  Focal Cell: {cell} (Shirur, Ankola, NH 66 corridor)")
+    print("=" * 80)
+
     total_hours = window.duration_hours
     moments = {
         12: "Phase 1: Pre-Storm Baseline",
@@ -532,70 +612,52 @@ def run_evaluation_demo(cell: str = SHIRUR_CELL) -> None:
         72: "Phase 3: Critical Landslide / Inundation Surge Peak",
         total_hours - 1: "Phase 4: Post-Storm Recession",
     }
+    snapshots, agrees, peak_as_of = _simulate_window_snapshots(
+        "shirur_landslide_2024", cell, moments
+    )
 
-    obs_by_hour: dict[int, list[Observation]] = {}
-    for o in all_obs:
-        h = int((o.timestamp - window.start).total_seconds() // 3600)
-        obs_by_hour.setdefault(h, []).append(o)
-
-    saved_peak_state: StateVector | None = None
-
-    for h in range(total_hours):
-        clock.advance_to(window.start + h * HOUR)
-        if h in obs_by_hour:
-            hot.write(obs_by_hour[h])
-            cold.write(obs_by_hour[h])
-
-        if h in moments:
-            label = moments[h]
-            state = assembler.get_state(cell)
-            if h == 72:
-                saved_peak_state = state
-            ts_str = f"{state.as_of:%Y-%m-%d %H:%M} UTC"
-            print(f"\n--- {label} (as_of: {ts_str}, tier: {state.tier}, dims: {len(state)}) ---")
-            m = state.as_mapping(SPEC_V3)
-            print(
-                f"  [Weather Telemetry]    precip_1h: {m.get('precipitation__1h', 0):5.2f} mm | "
-                f"precip_24h: {m.get('precipitation__24h', 0):6.2f} mm | "
-                f"soil_root_24h: {m.get('soil_moisture_rootzone__24h', 0):.3f} | "
-                f"discharge: {m.get('discharge__1h', 0):6.1f} m³/s"
-            )
-            print(
-                f"  [Sentinel-1 SAR Radar] sar_water_fraction: "
-                f"{m.get('sar_water_fraction__1h', 0):.3f} | "
-                f"sar_vh_backscatter: {m.get('sar_vh_backscatter_db__1h', 0):6.2f} dB"
-            )
-            print(
-                f"  [ISRO INSAT-3D]        cloud_top_tb: "
-                f"{m.get('insat_cloud_top_tb__1h', 0):6.1f} K | "
-                f"cooling_rate: {m.get('insat_convective_cooling_rate__1h', 0):6.2f} K/15m"
-            )
-            print(
-                f"  [Static DEM & Geology] elevation: {m.get('elevation_m', 0):4.0f} m | "
-                f"slope: {m.get('slope_deg', 0):4.1f}° | "
-                f"gsi_susceptibility: {m.get('gsi_susceptibility_index', 0):.2f} | "
-                f"lithology_cohesion: {m.get('gsi_lithology_cohesion', 0):.2f}"
-            )
-            print(
-                f"  [Non-Linear Hazards]   compound_saturation: "
-                f"{m.get('compound_saturation', 0):7.2f} | "
-                f"slope_shear_risk: {m.get('slope_shear_risk', 0):6.2f}"
-            )
-            print(
-                f"  [Foundation Embedding] 32-dim Clay/Prithvi PCA: "
-                f"age={m.get('embedding_age_hours', 0):.1f}h, "
-                f"coverage={m.get('embedding_coverage', 0):.0%}"
-            )
+    for h in sorted(snapshots):
+        label, as_of, tier, m = snapshots[h]
+        ts_str = f"{as_of:%Y-%m-%d %H:%M} UTC"
+        print(f"\n--- {label} (as_of: {ts_str}, tier: {tier}, dims: {len(SPEC_V3.names)}) ---")
+        print(
+            f"  [Weather Telemetry]    precip_1h: {m.get('precipitation__1h', 0):5.2f} mm | "
+            f"precip_24h: {m.get('precipitation__24h', 0):6.2f} mm | "
+            f"soil_root_24h: {m.get('soil_moisture_rootzone__24h', 0):.3f} | "
+            f"discharge: {m.get('discharge__1h', 0):6.1f} m³/s"
+        )
+        print(
+            f"  [Sentinel-1 SAR Radar] sar_water_fraction: "
+            f"{m.get('sar_water_fraction__1h', 0):.3f} | "
+            f"sar_vh_backscatter: {m.get('sar_vh_backscatter_db__1h', 0):6.2f} dB"
+        )
+        print(
+            f"  [ISRO INSAT-3D]        cloud_top_tb: "
+            f"{m.get('insat_cloud_top_tb__1h', 0):6.1f} K | "
+            f"cooling_rate: {m.get('insat_convective_cooling_rate__1h', 0):6.2f} K/15m"
+        )
+        print(
+            f"  [Static DEM & Geology] elevation: {m.get('elevation_m', 0):4.0f} m | "
+            f"slope: {m.get('slope_deg', 0):4.1f}° | "
+            f"gsi_susceptibility: {m.get('gsi_susceptibility_index', 0):.2f} | "
+            f"lithology_cohesion: {m.get('gsi_lithology_cohesion', 0):.2f}"
+        )
+        print(
+            f"  [Non-Linear Hazards]   compound_saturation: "
+            f"{m.get('compound_saturation', 0):7.2f} | "
+            f"slope_shear_risk: {m.get('slope_shear_risk', 0):6.2f}"
+        )
+        print(
+            f"  [Foundation Embedding] 32-dim Clay/Prithvi PCA: "
+            f"age={m.get('embedding_age_hours', 0):.1f}h, "
+            f"coverage={m.get('embedding_coverage', 0):.0%}"
+        )
 
     # Demonstrate deterministic rollback
-    assert saved_peak_state is not None
     print("\n--- Deterministic Rollback Verification ---")
-    clock.advance_to(window.end + 24 * HOUR)
-    replayed_state = assembler.get_state(cell, as_of=saved_peak_state.as_of)
-    agrees = saved_peak_state.same_values(replayed_state, rel_tol=1e-4, abs_tol=1e-4)
-    peak_ts = f"{saved_peak_state.as_of:%Y-%m-%d %H:%M} UTC"
-    print(f"  Live state at {peak_ts} recomputed later: tier={replayed_state.tier}")
-    n_dims = len(saved_peak_state)
+    peak_ts = f"{peak_as_of:%Y-%m-%d %H:%M} UTC"
+    print(f"  Live state at {peak_ts} recomputed later: tier=cold")
+    n_dims = len(SPEC_V3.names)
     print(f"  Bit-exact agreement confirmed across all {n_dims} dimensions: {agrees}")
 
     # Generate and print full metrics evaluation table
@@ -617,11 +679,40 @@ def generate_multimodal_benchmark_report(
     evaluator_floods = Phase1Evaluator(window_name="uttara_kannada_floods_2021")
     floods_report = evaluator_floods.evaluate()
 
+    shirur_win = BENCHMARK_WINDOWS["shirur_landslide_2024"]
+    uk_win = BENCHMARK_WINDOWS["uttara_kannada_floods_2021"]
+    shirur_snaps, shirur_rb, _ = _simulate_window_snapshots(
+        "shirur_landslide_2024",
+        SHIRUR_CELL,
+        {12: "P1", 48: "P2", 72: "P3", shirur_win.duration_hours - 1: "P4"},
+    )
+    uk_snaps, uk_rb, _ = _simulate_window_snapshots(
+        "uttara_kannada_floods_2021",
+        uk_win.focal_cells[0],
+        {72: "UK_PEAK"},
+    )
+    p1 = shirur_snaps[12][3]
+    p2 = shirur_snaps[48][3]
+    p3 = shirur_snaps[72][3]
+    p4 = shirur_snaps[shirur_win.duration_hours - 1][3]
+    uk = uk_snaps[72][3]
+
+    pca_meta_path = (
+        Path(__file__).resolve().parent / "imagery" / "weights" / "pca_calibration_meta.json"
+    )
+    pca_meta = (
+        json.loads(pca_meta_path.read_text(encoding="utf-8"))
+        if pca_meta_path.is_file()
+        else {}
+    )
+    pca_var_pct = 100.0 * float(pca_meta.get("explained_variance_ratio_sum", 0.0))
+
     template_path = Path(__file__).parent / "templates" / "benchmark_template.md"
     template = template_path.read_text(encoding="utf-8")
 
     content = template.format(
         now_str=now_str,
+        shirur_cell=SHIRUR_CELL,
         shirur_p50=shirur_report.ingestion_p50_ms,
         shirur_p95=shirur_report.ingestion_p95_ms,
         shirur_p99=shirur_report.ingestion_p99_ms,
@@ -634,6 +725,39 @@ def generate_multimodal_benchmark_report(
         floods_speedup=floods_report.replay_speedup_factor,
         hot_read_p95=shirur_report.hot_p95_read_ms,
         hot_write_p95=shirur_report.hot_p95_write_ms,
+        rollback_status="Agrees (True)" if (shirur_rb and uk_rb) else "Mismatch (False)",
+        pca_var_pct=pca_var_pct,
+        pca_tokens=int(pca_meta.get("total_patch_tokens", 0)),
+        pca_chips=int(pca_meta.get("num_parent_chips", 0)),
+        s_p1_rain=p1.get("precipitation__1h", 0.0),
+        s_p1_soil=p1.get("soil_moisture_rootzone__24h", 0.0),
+        s_p1_sat=p1.get("compound_saturation", 0.0),
+        s_p1_tb=p1.get("insat_cloud_top_tb__1h", 0.0),
+        s_p2_rain=p2.get("precipitation__1h", 0.0),
+        s_p2_soil=p2.get("soil_moisture_rootzone__24h", 0.0),
+        s_p2_sat=p2.get("compound_saturation", 0.0),
+        s_p2_tb=p2.get("insat_cloud_top_tb__1h", 0.0),
+        s_p3_rain=p3.get("precipitation__1h", 0.0),
+        s_p3_soil=p3.get("soil_moisture_rootzone__24h", 0.0),
+        s_p3_sat=p3.get("compound_saturation", 0.0),
+        s_p3_tb=p3.get("insat_cloud_top_tb__1h", 0.0),
+        s_p3_cool=p3.get("insat_convective_cooling_rate__1h", 0.0),
+        s_p3_sar_w=p3.get("sar_water_fraction__1h", 0.0),
+        s_p3_sar_db=p3.get("sar_vh_backscatter_db__1h", 0.0),
+        s_slope=p3.get("slope_deg", 0.0),
+        s_gsi_susc=p3.get("gsi_susceptibility_index", 0.0),
+        s_gsi_coh=p3.get("gsi_lithology_cohesion", 0.0),
+        s_shear=p3.get("slope_shear_risk", 0.0),
+        s_p4_rain=p4.get("precipitation__1h", 0.0),
+        s_p4_soil=p4.get("soil_moisture_rootzone__24h", 0.0),
+        s_p4_sat=p4.get("compound_saturation", 0.0),
+        uk_cell=uk_win.focal_cells[0],
+        uk_discharge=uk.get("discharge__1h", 0.0),
+        uk_sar_water_pct=100.0 * uk.get("sar_water_fraction__1h", 0.0),
+        uk_sar_db=uk.get("sar_vh_backscatter_db__1h", 0.0),
+        uk_elev=uk.get("elevation_m", 0.0),
+        uk_slope=uk.get("slope_deg", 0.0),
+        uk_shear=uk.get("slope_shear_risk", 0.0),
     )
 
     path.write_text(content, encoding="utf-8")

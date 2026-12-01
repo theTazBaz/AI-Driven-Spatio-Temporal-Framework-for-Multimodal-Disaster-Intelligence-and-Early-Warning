@@ -47,6 +47,22 @@ def amplitude_to_db(amplitude: float) -> float:
     return 20.0 * math.log10(amplitude)
 
 
+def power_to_db(power: float) -> float:
+    """Convert linear RTC intensity / gamma0 power to decibels (dB): 10 * log10(power)."""
+    if not math.isfinite(power) or power <= 0.0:
+        raise ValueError(f"Power must be a positive finite float, got {power}")
+    return 10.0 * math.log10(power)
+
+
+from disaster_intel.adapters.cog_reader import (  # noqa: E402
+    get_mpc_sas_token,
+    lee_speckle_filter,
+    otsu_threshold,
+    read_cog_window,
+    sign_mpc_href,
+)
+
+
 def db_to_amplitude(db: float) -> float:
     """Convert backscatter sigma0 in decibels (dB) back to linear amplitude.
 
@@ -110,10 +126,15 @@ class Sentinel1Adapter(SourceAdapter):
         self,
         pixels: Sequence[Sentinel1Pixel],
         timestamp: datetime,
+        *,
+        is_power: bool = False,
+        water_threshold_db: float | None = None,
+        filter_to_grid: bool = False,
     ) -> list[Sentinel1CellAggregate]:
         """Group radar pixels by H3 Res-7 cell and compute water fraction and mean backscatter."""
         cell_pixels: dict[str, list[float]] = defaultdict(list)
         cell_water: dict[str, int] = defaultdict(int)
+        thresh = self.water_threshold_db if water_threshold_db is None else water_threshold_db
 
         for p in pixels:
             if not (-90.0 <= p.lat <= 90.0 and -180.0 <= p.lon <= 180.0):
@@ -123,10 +144,12 @@ class Sentinel1Adapter(SourceAdapter):
                 self.metrics.record_skip("invalid_amplitude")
                 continue
 
-            vh_db = amplitude_to_db(p.vh_amplitude)
+            vh_db = power_to_db(p.vh_amplitude) if is_power else amplitude_to_db(p.vh_amplitude)
             cell = self.grid.latlng_to_cell(p.lat, p.lon)
+            if filter_to_grid and cell not in self.grid:
+                continue
             cell_pixels[cell].append(vh_db)
-            if classify_water(vh_db, self.water_threshold_db):
+            if classify_water(vh_db, thresh):
                 cell_water[cell] += 1
 
         aggregates: list[Sentinel1CellAggregate] = []
@@ -330,13 +353,20 @@ class Sentinel1Adapter(SourceAdapter):
         vv_band: int | None = None,
         ephemeral: bool = False,
         step: int = 4,
+        *,
+        is_power: bool = False,
+        apply_lee_filter: bool = True,
+        adaptive_otsu: bool = False,
+        filter_to_grid: bool = False,
     ) -> list[RawReading]:
         """Process a GeoTIFF scene, extract backscatter and water fraction, and pool to H3 cells.
 
         Enforces the Zero Disk Retention Rule: If ephemeral=True, the raw GeoTIFF is deleted
         immediately after cell aggregation.
         """
+        import numpy as np
         import rasterio
+        from rasterio.warp import transform as warp_transform
 
         path = Path(geotiff_path)
         if not path.exists():
@@ -344,28 +374,53 @@ class Sentinel1Adapter(SourceAdapter):
 
         ts = timestamp or self.clock.now()
         pixels: list[Sentinel1Pixel] = []
+        thresh_db = self.water_threshold_db
 
         try:
             with rasterio.open(path) as src:
-                vh_data = src.read(vh_band)
-                vv_data = src.read(vv_band) if vv_band is not None else None
-                height, width = vh_data.shape
+                vh_raw = src.read(vh_band).astype(np.float32)
+                vv_raw = src.read(vv_band).astype(np.float32) if vv_band is not None else None
 
-                # Subsample regularly to avoid memory saturation on gigabyte rasters
-                for r in range(0, height, step):
-                    for c in range(0, width, step):
-                        vh_val = float(vh_data[r, c])
-                        if not math.isfinite(vh_val) or vh_val <= 0.0:
-                            continue
+                if apply_lee_filter and vh_raw.shape[0] >= 5 and vh_raw.shape[1] >= 5:
+                    vh_data = lee_speckle_filter(vh_raw)
+                    vv_data = (
+                        lee_speckle_filter(vv_raw)
+                        if vv_raw is not None and vv_raw.shape[0] >= 5 and vv_raw.shape[1] >= 5
+                        else vv_raw
+                    )
+                else:
+                    vh_data = vh_raw
+                    vv_data = vv_raw
 
-                        lon, lat = src.xy(r, c)
-                        vv_val = float(vv_data[r, c]) if vv_data is not None else None
+                sub_vh = vh_data[::step, ::step]
+                sub_vv = vv_data[::step, ::step] if vv_data is not None else None
+                rows_idx, cols_idx = np.where(np.isfinite(sub_vh) & (sub_vh > 0.0))
+                if len(rows_idx) > 0:
+                    full_r = rows_idx * step
+                    full_c = cols_idx * step
+                    xs, ys = src.xy(full_r, full_c)
+                    xs_arr = np.asarray(xs, dtype=np.float64)
+                    ys_arr = np.asarray(ys, dtype=np.float64)
+                    if src.crs is not None and not src.crs.is_geographic:
+                        lons, lats = warp_transform(src.crs, "EPSG:4326", xs_arr, ys_arr)
+                    else:
+                        lons, lats = xs_arr.tolist(), ys_arr.tolist()
+
+                    vals_vh = sub_vh[rows_idx, cols_idx]
+                    vals_vv = sub_vv[rows_idx, cols_idx] if sub_vv is not None else None
+                    if adaptive_otsu:
+                        db_vals = (
+                            10.0 * np.log10(vals_vh) if is_power else 20.0 * np.log10(vals_vh)
+                        )
+                        thresh_db = otsu_threshold(db_vals, default_db=self.water_threshold_db)
+
+                    for i in range(len(rows_idx)):
                         pixels.append(
                             Sentinel1Pixel(
-                                lat=lat,
-                                lon=lon,
-                                vh_amplitude=vh_val,
-                                vv_amplitude=vv_val,
+                                lat=float(lats[i]),
+                                lon=float(lons[i]),
+                                vh_amplitude=float(vals_vh[i]),
+                                vv_amplitude=float(vals_vv[i]) if vals_vv is not None else None,
                             )
                         )
         finally:
@@ -375,7 +430,30 @@ class Sentinel1Adapter(SourceAdapter):
         if not pixels:
             return []
 
-        aggregates = self.aggregate_pixels(pixels, ts)
+        return self._readings_from_pixels(
+            pixels,
+            ts,
+            is_power=is_power,
+            water_threshold_db=thresh_db,
+            filter_to_grid=filter_to_grid,
+        )
+
+    def _readings_from_pixels(
+        self,
+        pixels: Sequence[Sentinel1Pixel],
+        timestamp: datetime,
+        *,
+        is_power: bool = False,
+        water_threshold_db: float | None = None,
+        filter_to_grid: bool = False,
+    ) -> list[RawReading]:
+        aggregates = self.aggregate_pixels(
+            pixels,
+            timestamp,
+            is_power=is_power,
+            water_threshold_db=water_threshold_db,
+            filter_to_grid=filter_to_grid,
+        )
         readings: list[RawReading] = []
         for agg in aggregates:
             cell_lat, cell_lon = self.grid.cell_to_latlng(agg.cell)
@@ -403,3 +481,152 @@ class Sentinel1Adapter(SourceAdapter):
 
         self.metrics.readings_produced += len(readings)
         return readings
+
+    def query_mpc_stac(
+        self,
+        bbox: tuple[float, float, float, float],
+        start_dt: datetime,
+        end_dt: datetime,
+        limit: int = 10,
+    ) -> list[dict[str, Any]]:
+        """Query Microsoft Planetary Computer STAC API for open Sentinel-1 RTC scenes."""
+        import httpx
+
+        url = "https://planetarycomputer.microsoft.com/api/stac/v1/search"
+        start_s = start_dt.strftime("%Y-%m-%dT%H:%M:%SZ")
+        end_s = end_dt.strftime("%Y-%m-%dT%H:%M:%SZ")
+        dt_range = f"{start_s}/{end_s}"
+        payload = {
+            "collections": ["sentinel-1-rtc"],
+            "bbox": list(bbox),
+            "datetime": dt_range,
+            "limit": limit,
+        }
+        try:
+            with httpx.Client(timeout=30.0) as client:
+                resp = client.post(url, json=payload)
+                resp.raise_for_status()
+                features = resp.json().get("features", [])
+                return [dict(item) for item in features]
+        except Exception as e:
+            self.metrics.record_source_error()
+            raise SourceError(f"Planetary Computer Sentinel-1 STAC query failed: {e}") from e
+
+    def fetch_and_ingest_mpc_scene(
+        self,
+        bbox: tuple[float, float, float, float] = (74.25, 14.48, 74.50, 14.72),
+        start_dt: datetime | None = None,
+        end_dt: datetime | None = None,
+        scene_item: dict[str, Any] | None = None,
+        overview_level: int = 0,
+        step: int = 8,
+        apply_lee_filter: bool = True,
+        adaptive_otsu: bool = True,
+    ) -> tuple[dict[str, Any], list[RawReading]]:
+        """Stream overlapping Sentinel-1 RTC COG tiles via HTTP Range with Zero Disk Retention."""
+        import httpx
+        import numpy as np
+        from rasterio.warp import transform as warp_transform
+
+        s_dt = start_dt or datetime(2024, 7, 1, tzinfo=UTC)
+        e_dt = end_dt or self.clock.now()
+        item = scene_item
+        if item is None:
+            items = self.query_mpc_stac(bbox=bbox, start_dt=s_dt, end_dt=e_dt, limit=5)
+            if not items:
+                raise SourceError(f"No Sentinel-1 RTC scenes found for bbox={bbox}")
+            item = items[0]
+
+        raw_ts = str(item.get("properties", {}).get("datetime", ""))
+        scene_ts = (
+            datetime.fromisoformat(raw_ts.replace("Z", "+00:00")) if raw_ts else self.clock.now()
+        )
+        assets = item.get("assets", {})
+        if "vh" not in assets:
+            raise SourceError(f"Scene {item.get('id')} missing 'vh' COG asset")
+
+        with httpx.Client(follow_redirects=True, timeout=120.0) as client:
+            token = get_mpc_sas_token("sentinel-1-rtc", client)
+            signed_vh = sign_mpc_href(str(assets["vh"]["href"]), token)
+            vh_raw, cog_meta = read_cog_window(
+                signed_vh, bbox, overview_level=overview_level, client=client
+            )
+            vv_raw: Any = None
+            if "vv" in assets:
+                signed_vv = sign_mpc_href(str(assets["vv"]["href"]), token)
+                vv_raw, _ = read_cog_window(
+                    signed_vv, bbox, overview_level=overview_level, client=client
+                )
+
+        vh_filt = (
+            lee_speckle_filter(vh_raw)
+            if apply_lee_filter and vh_raw.shape[0] >= 5 and vh_raw.shape[1] >= 5
+            else vh_raw
+        )
+        vv_filt = (
+            lee_speckle_filter(vv_raw)
+            if vv_raw is not None
+            and apply_lee_filter
+            and vv_raw.shape[0] >= 5
+            and vv_raw.shape[1] >= 5
+            else vv_raw
+        )
+
+        sub_vh = vh_filt[::step, ::step]
+        sub_vv = vv_filt[::step, ::step] if vv_filt is not None else None
+        rows_idx, cols_idx = np.where(np.isfinite(sub_vh) & (sub_vh > 0.0))
+        if len(rows_idx) == 0:
+            return ({"scene_id": item.get("id"), **cog_meta, "pixel_count": 0}, [])
+
+        origin_x = float(cog_meta["origin_x"])
+        origin_y = float(cog_meta["origin_y"])
+        scale_x = float(cog_meta["scale_x"])
+        scale_y = float(cog_meta["scale_y"])
+        xs = origin_x + (cols_idx * step + 0.5) * scale_x
+        ys = origin_y - (rows_idx * step + 0.5) * scale_y
+        crs_str = str(cog_meta["crs"])
+        if crs_str != "EPSG:4326":
+            lons, lats = warp_transform(crs_str, "EPSG:4326", xs, ys)
+        else:
+            lons, lats = xs.tolist(), ys.tolist()
+
+        vals_vh = sub_vh[rows_idx, cols_idx]
+        vals_vv = sub_vv[rows_idx, cols_idx] if sub_vv is not None else None
+        thresh_db = (
+            otsu_threshold(10.0 * np.log10(vals_vh), default_db=self.water_threshold_db)
+            if adaptive_otsu
+            else self.water_threshold_db
+        )
+
+        pixels = [
+            Sentinel1Pixel(
+                lat=float(lats[i]),
+                lon=float(lons[i]),
+                vh_amplitude=float(vals_vh[i]),
+                vv_amplitude=float(vals_vv[i]) if vals_vv is not None else None,
+            )
+            for i in range(len(rows_idx))
+        ]
+        readings = self._readings_from_pixels(
+            pixels,
+            scene_ts,
+            is_power=True,
+            water_threshold_db=thresh_db,
+            filter_to_grid=True,
+        )
+        scene_summary = {
+            "scene_id": item.get("id"),
+            "timestamp": scene_ts.isoformat(),
+            "bbox": list(bbox),
+            "overview_level": cog_meta["overview_level"],
+            "crs": crs_str,
+            "tiles_decoded": cog_meta["tiles_decoded"],
+            "bytes_streamed": cog_meta["bytes_read"],
+            "total_cog_bytes": cog_meta["total_cog_bytes"],
+            "lee_filtered": apply_lee_filter,
+            "otsu_threshold_db": round(thresh_db, 3),
+            "pixel_count": len(pixels),
+            "cells_covered": len(readings) // 2,
+            "zero_disk_retention": True,
+        }
+        return scene_summary, readings

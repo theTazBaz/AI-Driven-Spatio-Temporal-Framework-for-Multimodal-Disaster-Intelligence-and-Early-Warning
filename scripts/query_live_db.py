@@ -10,10 +10,9 @@ Demonstrates:
 
 from __future__ import annotations
 
-import math
 import sys
 import time
-from datetime import UTC, datetime, timedelta
+from datetime import timedelta
 from pathlib import Path
 
 # Ensure project root and tests are in sys.path
@@ -21,7 +20,6 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(PROJECT_ROOT / "src"))
 sys.path.insert(0, str(PROJECT_ROOT / "tests"))
 
-from fake_redis import FakeRedis  # noqa: E402
 from disaster_intel.adapters.gdacs import GDACSAdapter  # noqa: E402
 from disaster_intel.adapters.glofas import GloFASAdapter  # noqa: E402
 from disaster_intel.adapters.open_meteo import OpenMeteoAdapter  # noqa: E402
@@ -36,6 +34,7 @@ from disaster_intel.state.spec import FeatureSpec  # noqa: E402
 from disaster_intel.state.static_layers import StaticLayers  # noqa: E402
 from disaster_intel.storage.hot import HotStore, _from_micros, decode_records  # noqa: E402
 from disaster_intel.windows import format_windows  # noqa: E402
+from fake_redis import FakeRedis  # noqa: E402
 
 
 def main() -> None:
@@ -66,8 +65,8 @@ def main() -> None:
     print("\n[STEP 2: LIVE MULTIMODAL INGESTION CYCLE (5 SENSOR NETWORKS)]")
     raw_readings: list[RawReading] = []
 
-    # Focal node coordinates
-    sample_nodes = [(14.98, 74.30), (12.42, 75.74), (13.34, 74.74), (14.80, 74.13)]
+    # Focal node coordinates (Shirur NH-66, Kodagu, Udupi, Karwar)
+    sample_nodes = [(14.6036, 74.3712), (12.42, 75.74), (13.34, 74.74), (14.80, 74.13)]
 
     # A. Open-Meteo
     print("  --> Ingesting Open-Meteo Weather (1h precipitation, rootzone soil moisture)...", end="", flush=True)
@@ -178,7 +177,7 @@ def main() -> None:
     print(f"  ✓ Redis Hash Keys Created      : {key_count:,} active H3 cells")
 
     # 4. Deep Inspection of Target Cell (Pick active cell inside study grid)
-    focal_cell = "8760a9931ffffff"  # Shirur hill-collapse epicenter
+    focal_cell = "8760ad372ffffff"  # Shirur NH-66 hill-collapse epicenter (14.6036, 74.3712)
     target_key = f"disaster_intel:{focal_cell}"
     if is_real_redis:
         for k_raw in keys_sample:

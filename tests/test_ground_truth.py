@@ -43,7 +43,7 @@ class TestGroundTruthCatalog:
         assert event.metadata["taluk"] == "Ankola"
 
         grid = CoastalGrid(use_cache=True)
-        shirur_cell = grid.latlng_to_cell(14.2818, 74.6186)
+        shirur_cell = grid.latlng_to_cell(14.6036, 74.3712)
         assert event.is_cell_positive(shirur_cell)
         assert len(event.positive_cells) >= 1
 

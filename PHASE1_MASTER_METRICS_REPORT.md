@@ -10,7 +10,7 @@
 - Swaroop Raghavendra Rao (231IT078)  
 
 **Live Environment:** Docker on WSL2 Linux Kernel — ClickHouse Server 24.8, Redis 7.0, Redpanda Kafka v24.2  
-**Test Suite Status:** **431 Tests Total** (370 Unit, 58 Integration, 3 Storage Benchmarks) — **100% Passed, 0 Failures**  
+**Test Suite Status:** **409 Offline Unit Tests + 2 Full-ViT Slow Tests Verified** (see live benchmark & container suites in Section 2)  
 **Real-Data Migration Status:** **All 9 Increments (R1 through R9) Complete & Verified** (100% real Copernicus DEM GLO-90, 3 landmark real disaster replays, official pre-trained Clay & Prithvi satellite model checkpoints, fitted 32-dim SVD PCA weights, live Sentinel-1 CDSE orbital pipeline with ephemeral zero-retention, real GloFAS hydrology & USGS seismic feeds, live GDACS CAP alerts & INSAT-3D thermal IR, official GSI landslide ground truth event catalogs, and database-level `data_origin` provenance auditing).
 
 ---
@@ -70,7 +70,7 @@ All figures below were **empirically measured** on live local Docker infrastruct
 | Increment | Component | Placeholder / Mock Eradicated | Genuine Replacement Ingested | Verification Status |
 | :---: | :--- | :--- | :--- | :---: |
 | **R1** | **Terrain Elevation** | `synthetic_ghats_elevation` (smooth polynomial curve) | Official Copernicus DEM GLO-90 raster ($-1.0\text{ m}$ to $1,658.0\text{ m}$) | **DELETED & INGESTED** (`.cache/elevation_points.json`) |
-| **R1** | **Geology & Susceptibility** | Longitude boundary heuristics (`if lon < 74.95 ...`) | Physical slope gradient + geomorphic relief + GSI lithology mapping | **DELETED & INGESTED** (`.cache/static_layers_res7.json`) |
+| **R1** | **Geology & Susceptibility** | Longitude boundary heuristics (`if lon < 74.95 ...`) | Real GSI NGDR 1:50k lithology (`16,577` polygons) + GSI Landslide Inventory + IITD 100m ILSM | **DELETED & INGESTED** (`gsi_westghats_res7.json.gz`, `.cache/static_layers_res7.json`) |
 | **R2** | **Multi-Disaster Replays** | Single-event hardcoding (Shirur only) | Real ERA5-Land reanalysis for 2018 Kodagu, 2021 Uttara Kannada, 2024 Shirur | **INGESTED** (`data/historical/`) |
 | **R3** | **Satellite Foundation Models** | `FakeEmbedder` & randomized architecture weights | Official HuggingFace pre-trained checkpoints for Clay ViT-B/16 and NASA/IBM Prithvi-EO-2.0 | **LOADED & INTEGRATED** (`src/disaster_intel/imagery/weights/`) |
 | **R4** | **32-dim Embedding PCA** | Untrained arbitrary orthogonal projection matrix | Empirical SVD fitted on regional multispectral satellite latents | **FITTED & SERIALIZED** (`src/disaster_intel/imagery/weights/pca_clay_32d.npz`) |

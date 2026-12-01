@@ -113,22 +113,39 @@ class TestGSILithologyMapping:
 class TestH3CellGeologyMapping:
     """Verify spatial geology assignment to H3 cells."""
 
-    def test_synthetic_western_ghats_geology_gradient(self) -> None:
-        geology = GSIGeologySource()
+    def test_real_western_ghats_geology_spatial_variation(self) -> None:
+        from disaster_intel.state.gsi_builder import map_ngdr_lithology_to_cohesion
 
-        # Lowland coastal point (Mangalore: 12.91°N, 74.85°E) -> coastal laterite belt
+        geology = GSIGeologySource()
+        assert "NGDR" in geology.meta.get("sources", "")
+
+        # Lowland coastal point (Mangalore: 12.91 N, 74.85 E) -> laterite belt, low hazard
         coastal_susc, coastal_cohesion = geology.get_geology(12.91, 74.85)
         assert 0.1 <= coastal_susc <= 0.4
         assert coastal_cohesion == pytest.approx(0.2, rel=1e-5)
+        assert "LATERITE" in geology.get_lithology(12.91, 74.85)
 
-        # Escarpment hillslope (Agumbe: 13.51°N, 75.09°E) -> high susceptibility sheared schist
-        escarp_susc, escarp_cohesion = geology.get_geology(13.51, 75.09)
-        assert escarp_susc >= 0.7  # High or Very High susceptibility
-        assert escarp_cohesion == pytest.approx(0.4, rel=1e-5)  # Schist
+        # Shirur NH-66 landslide corridor (14.6036 N, 74.3712 E) -> granite gneiss, elevated hazard
+        shirur_susc, shirur_cohesion = geology.get_geology(14.6036, 74.3712)
+        assert shirur_susc >= 0.6
+        assert shirur_cohesion == pytest.approx(0.3, rel=1e-5)
+        assert "GNEISS" in geology.get_lithology(14.6036, 74.3712)
 
-        # High plateau summit (Chikmagalur / Kudremukh: 13.21°N, 75.25°E) -> granite/charnockite
-        _plateau_susc, plateau_cohesion = geology.get_geology(13.21, 75.25)
-        assert plateau_cohesion >= 0.7
+        # Madikeri hill town (12.42 N, 75.74 E) -> high susceptibility beyond lon=75.20
+        madikeri_susc, madikeri_cohesion = geology.get_geology(12.42, 75.74)
+        assert madikeri_susc >= 0.7
+        assert madikeri_cohesion == pytest.approx(0.3, rel=1e-5)
+
+        # Kudremukh range (13.21 N, 75.25 E) -> Dharwar meta-basalt & very high susceptibility
+        kud_susc, kud_cohesion = geology.get_geology(13.21, 75.25)
+        assert kud_susc >= 0.7
+        assert kud_cohesion >= 0.7
+        assert "BASALT" in geology.get_lithology(13.21, 75.25)
+
+        # Verify lithology cohesion mapper handles canonical NGDR units
+        assert map_ngdr_lithology_to_cohesion("BANDED IRON FORMATION") == pytest.approx(0.7)
+        assert map_ngdr_lithology_to_cohesion("DOLERITE") == pytest.approx(0.9)
+        assert map_ngdr_lithology_to_cohesion("GREY FINE SAND") == pytest.approx(0.1)
 
     def test_map_geology_source_explicit_lookup(self) -> None:
         explicit_data = {

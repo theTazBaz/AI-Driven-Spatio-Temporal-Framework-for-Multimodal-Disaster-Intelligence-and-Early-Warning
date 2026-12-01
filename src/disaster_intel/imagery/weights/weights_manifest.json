@@ -1,0 +1,37 @@
+{
+  "prithvi": {
+    "source": "ibm-nasa-geospatial/Prithvi-EO-1.0-100M",
+    "checkpoint": "Prithvi_EO_V1_100M.pt",
+    "tensor": "encoder.patch_embed.proj.weight[:, :, 0, :, :]",
+    "shape": [
+      768,
+      6,
+      16,
+      16
+    ],
+    "bytes": 4386381
+  },
+  "clay_v1": {
+    "source": "made-with-clay/Clay-legacy",
+    "checkpoint": "v1/compiled/clay-v1-encoder-cpu.pt2 (serialized_state_dict.pt)",
+    "generator": "DynamicEmbedding.WavesTransformer (DOFA)",
+    "wavelengths_um_or_cm": [
+      3.5,
+      4.0,
+      0.493,
+      0.56,
+      0.665,
+      0.865,
+      1.61,
+      2.19,
+      10.0
+    ],
+    "shape": [
+      768,
+      9,
+      16,
+      16
+    ],
+    "bytes": 6635936
+  }
+}

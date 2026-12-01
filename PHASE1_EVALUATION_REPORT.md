@@ -6,7 +6,7 @@
 **Faculty Guide:** Dr. Sowmya Kamath S., Associate Professor, NITK Surathkal  
 **Phase 1 Deliverables:** Objective 1 (Multimodal Telemetry Ingestion) & Objective 2 (Continuous Hexagonal WorldState)  
 **Verification Date:** November 2026  
-**Status:** All 19 Increments (0–18) Completed & Certified (370 Unit & Integration Tests Passing)
+**Status:** All 19 Increments (0–18) Completed & Certified (409 Offline Unit Tests + 2 Full-ViT Tests Passing)
 
 ---
 
@@ -300,43 +300,110 @@ The framework decouples long-term immutable analytical storage from sub-millisec
 - **Partitioning:** Monthly parts `PARTITION BY toYYYYMM(ts)` for cheap historical backfills and drops.
 - **Columnar Schema & Codecs:**
   - `cell`: `UInt64` (8 bytes instead of 15-char string, directly compatible with ClickHouse `h3*` functions).
-  - `source`, `variable`: `LowCardinality(String)`.
-  - `ts`: `DateTime64(6, 'UTC')` with `DoubleDelta, ZSTD(3)`.
-  - `value`: `Float32` with `Gorilla, ZSTD(3)`.
+  - `variable`, `source`: `LowCardinality(String)` (1-byte dictionary indices).
+  - `ts`: `DateTime64(6, 'UTC')` with `CODEC(DoubleDelta, ZSTD(3))` (microsecond-exact event time).
+  - `value`: `Float32` with `CODEC(Gorilla, ZSTD(3))` (4-byte float, compressed via XOR bit-delta).
+- **Physical Row Shape (on disk):**
+  ```text
+  [ cell (UInt64) | variable (LowCard) | source (LowCard) | ts (DateTime64) | value (Float32) ]
+  Example: 609695029881880575 | "precipitation" | "open-meteo" | 2024-07-16 10:00:00.000000 | 14.52
+  ```
+- **Storage Footprint:** Measured **`3.31 bytes per row`** ($6.65\times$ compression).
 - **Derived-Only Policy:** The idempotency key is recomputed on read from `(cell, variable, source, ts)`, saving gigabytes of incompressible hash storage.
 - **Hourly Buckets View:** `hourly_buckets` pre-aggregates observations into `(cell, variable, source, hour-ending bucket)` using `ReplacingMergeTree(version)`. A 7-day rolling window query scans $\le 168$ pre-aggregated rows instead of thousands of raw observations.
 
 #### Hot Tier (Redis):
-- **Storage Layout:** One Redis hash per cell: `ws:v1:<cell>`.
-- **Field Encoding:** Keyed by `"<variable>|<source>"`. The value is a binary compressed column block storing delta-coded microsecond timestamps and float32 readings compressed via `zlib`.
+- **Storage Layout:** One Redis hash per cell: `ws:v1:<cell_id>` (e.g., `ws:v1:8760ad372ffffff`).
+- **Field Encoding:** Keyed by `"<variable>|<source>"`. 
+- **Binary Value Format:** Rather than pre-computed averages, each field holds a zlib-compressed, time-sorted delta-coded column block storing all raw observations of the last 168 hours:
+  ```text
+  Header (1B: 0x01) + zlib.compress(
+      n (UInt32) + first_ts (Int64 µs) + deltas ((n-1) × Int64 µs) + values (n × Float32)
+  )
+  ```
+- **Physical Field/Value Shape (in Redis):**
+  ```text
+  Key:   ws:v1:8760ad372ffffff
+  Field: "precipitation|open-meteo" ──► Value: \x01x\x9c\xed\x9d\x07P\x14E... (~4 bytes/reading)
+  Field: "soil_moisture|open-meteo" ──► Value: \x01x\x9c\xbd\x93\x05E\x02...
+  Field: "discharge|glofas"         ──► Value: \x01x\x9c\xab\x12...
+  ```
+- **Multiple Readings per Hour Handling:** Every reading is stored with its microsecond timestamp; multiple readings in 1 hour (e.g. 15-min INSAT scans) are all preserved. Window aggregation applies variable-specific reductions (`SUM` for rain, `AVG` for soil moisture, `MAX` for discharge/alerts, `MIN` for INSAT $T_b$).
 - **7-Day Rolling Bucket Ring:**
   - Retains exactly 168 hours of observations.
   - Automatically evicts readings older than $T_{\text{now}} - 168\text{h}$.
-  - Storage footprint: Strictly $\le 6.70\text{ KB/cell}$ ($\approx 40\text{ MB}$ total RAM for all $5,800$ cells).
+  - Storage footprint: Strictly $\le 6.70\text{ KB/cell}$ (measured ~3.7 KB/cell, $\approx 21.9\text{ MB}$ total RAM for all $5,930$ cells).
 - **Read Latency:** $0.083\text{ ms}$ (p95) per cell, enabling real-time scoring sweeps across the state in $<500\text{ ms}$.
 
-#### TeeSink Replication:
-`TeeSink` writes to ClickHouse primary first, then replicates to Redis secondary. If Redis is flushed or restarted, `rebuild_hot_from_cold` scans the cold tier and repopulates the hot cache in seconds.
+#### TeeSink Replication & Disaster Recovery:
+- **Write-Path Replication:** `TeeSink` writes to ClickHouse primary first (the durable record), then replicates to Redis secondary. 
+- **Hot-Tier Rebuild from Cold Archive (`rebuild_hot_from_cold`):**
+  If Redis crashes, is wiped with `FLUSHALL`, or the node restarts, Redis is repopulated deterministically from ClickHouse:
+  1. *Horizon Determination:* Calculates $T_{\text{horizon}} = T_{\text{now}} - 168\text{ hours}$. Only observations with $\text{bucket\_end}(ts) > T_{\text{horizon}}$ are queried.
+  2. *Batch Extraction:* ClickHouse is queried in 200-cell chunks:
+     ```sql
+     SELECT cell, variable, source, ts, value 
+     FROM disaster.observations FINAL 
+     WHERE ts >= Start_Time AND cell IN (batch)
+     ORDER BY ts ASC;
+     ```
+  3. *In-Memory Binary Compaction:* Python groups readings by `(cell, variable, source)`, applies delta-coding to timestamps, and compresses the raw points into format-v1 zlib blobs (`encode_records`).
+  4. *Bulk Pipeline Write:* Writes are streamed into Redis via pipeline `HSET ws:v1:<cell> "<var>|<src>" <blob>`.
+  5. *Measured Recovery Performance:* Rebuilding 92 cells (92,736 observations) requires only **`4.9 seconds`** (well below the 30s SLA). Rebuilding all 5,930 cells takes $\approx 15\text{–}20\text{ seconds}$. Rebuilt hot state is **$100\%$ byte-for-byte identical** to the pre-crash state.
 
 ---
 
-### 3.5. Multi-Horizon Temporal Aggregations (`windows/`)
+### 3.5. Multi-Rate Temporal Cadence & Intra-Hour Resolution
 
-Disaster hazards operate on fundamentally different physical temporal scales:
-- **Flash Floods:** 1-hour and 6-hour intense convective bursts.
-- **Debris Flows / Landslides:** 24-hour and 72-hour antecedent soil moisture saturation.
-- **Riverine Basin Flooding:** 7-day cumulative discharge and upstream basin precipitation.
+Real-world disaster early-warning requires ingesting inputs with update frequencies spanning from 15 minutes to weeks, down to static invariants:
 
-#### Aggregation Mechanics:
-The pipeline partitions time into 1-hour canonical hour-ending buckets:
-$$\text{bucket\_start} = \lfloor t \rfloor_{\text{hour}}, \quad \text{bucket\_end} = \text{bucket\_start} + 1\text{ hour}$$
-Rolling aggregates are computed across horizons $W \in \{1\text{h}, 6\text{h}, 24\text{h}, 72\text{h}, 7\text{d}\}$ using variable-specific reduction rules:
-- **Cumulative Variables (Precipitation):** Aggregated via `SUM`. Dry weather intervals are explicitly zero-imputed ($0.0\text{ mm}$ rain is distinct from sensor failure `NaN`).
-- **State Variables (Soil Moisture, Temperature):** Aggregated via time-weighted `AVG`.
-- **Peak Trigger Variables (River Discharge, Wind Gusts, Seismic Magnitude, CAP Severity, SAR Water):** Aggregated via `MAX`.
-- **Convective Core Variables (INSAT Brightness Temperature):** Aggregated via `MIN` (coldest cloud core detection).
+```
+┌────────────────────────────────────────────────────────────────────────────────────────────────────────┐
+│                                 MULTI-RATE TEMPORAL ALIGNMENT ARCHITECTURE                              │
+├──────────────────────┬──────────────────────┬──────────────────────┬───────────────────────────────────┤
+│ SENSOR CADENCE       │ SOURCE FEEDS         │ STORAGE MECHANISM    │ WINDOW AGGREGATION & HANDLING     │
+├──────────────────────┼──────────────────────┼──────────────────────┼───────────────────────────────────┤
+│ Sub-Hourly (15-min)  │ INSAT-3D TIR-1,      │ All microsecond      │ Aggregated into 1h bucket:        │
+│                      │ IoT Rain Gauges      │ timestamps preserved │ MIN for cloud Tb, SUM for precip  │
+├──────────────────────┼──────────────────────┼──────────────────────┼───────────────────────────────────┤
+│ Hourly (1-hour)      │ Open-Meteo,          │ 1 reading per bucket │ Canonical rolling windows         │
+│                      │ ERA5-Land Reanalysis │ (168-hour ring)      │ (1h, 6h, 24h, 72h, 7d)            │
+├──────────────────────┼──────────────────────┼──────────────────────┼───────────────────────────────────┤
+│ Daily (24-hour)      │ GloFAS River Flow    │ Stamped 12:00 UTC    │ 1 of 24 buckets filled; honest    │
+│                      │ (Open-Meteo Flood)   │                      │ window coverage c_W = 1/24 (no 0s)│
+├──────────────────────┼──────────────────────┼──────────────────────┼───────────────────────────────────┤
+│ Multi-Day (6–12 d)   │ Sentinel-1 C-SAR     │ Stamped acquisition  │ Stored when orbital pass occurs;  │
+│                      │ Radar GRD passes     │ time on pass         │ sar_water_fraction pooled to cell │
+├──────────────────────┼──────────────────────┼──────────────────────┼───────────────────────────────────┤
+│ Multi-Day (5–20 d)   │ Sentinel-2 MSI       │ 32-dim PCA embedding │ Zero-Order Hold (ZOH) with        │
+│ Cloud-Obstructed     │ Optical Reflectance  │ (64 B/cell in RAM)   │ explicit embedding_age_hours decay│
+├──────────────────────┼──────────────────────┼──────────────────────┼───────────────────────────────────┤
+│ Static Invariant     │ Copernicus DEM,      │ Precomputed memory   │ O(1) direct dictionary lookup     │
+│                      │ GSI Lithology        │ cache on startup     │ (no temporal expiration)          │
+└──────────────────────┴──────────────────────┴──────────────────────┴───────────────────────────────────┘
+```
 
-#### Mathematical Integrity & Oracle Verification:
+#### 1. Intra-Hour Handling (Multiple Readings in 1 Hour):
+- **Zero Data Loss:** Observations carry microsecond-exact UTC timestamps (`DateTime64(6, 'UTC')` in ClickHouse, microsecond Int64 keys in Redis). 
+- If 4 readings arrive in a single hour (e.g., 15-minute INSAT-3D scans at 10:00, 10:15, 10:30, 10:45), **all 4 readings are stored**.
+- An overwrite only occurs if an observation has the **exact identical microsecond timestamp** (idempotent deduplication for retries).
+- **Physical Reduction Rules (`_reduce_values`):** When computing the 1-hour bucket value:
+  - $\text{Precipitation} \to \mathbf{SUM}$ (all sub-hourly rain pulses are accumulated).
+  - $\text{Soil Moisture, Temperature} \to \mathbf{AVG}$ (time-weighted mean across the hour).
+  - $\text{Discharge, Seismic Magnitude, Alerts} \to \mathbf{MAX}$ (captures peak flood surge or strongest quake).
+  - $\text{INSAT Cloud-Top Temp } (T_b) \to \mathbf{MIN}$ (captures the coldest cloud summit = deepest convective updraft).
+
+#### 2. Multi-Day & Irregular Cadence Handling:
+- **Daily Gauges (GloFAS Discharge):** Stamped once per day at 12:00 UTC. In rolling window evaluations, it fills 1 of 24 hourly buckets. The window returns the recorded value with explicit coverage:
+  $$c_W = \frac{\text{observed hours}}{W} = \frac{1}{24} \approx 4.17\%$$
+  Empty hours return $\text{NaN}$, **never zero** (a missing gauge reading is never confused with a dry riverbed).
+- **Multi-Day Optical Passes (Sentinel-2 under Monsoon Clouds):** Optical revisit is nominally 5 days, but persistent monsoon cloud cover can block scenes for 15–20 days. 
+  - Scenes with $> 30\%$ cloud cover are skipped.
+  - The latest valid 32-dimensional embedding is retained using a **Zero-Order Hold (ZOH)**.
+  - To prevent models from treating stale imagery as current ground truth, an explicit dynamic decay feature is computed:
+    $$\text{embedding\_age\_hours} = \frac{T_{\text{as\_of}} - T_{\text{acquisition}}}{3600\text{ s}}$$
+  - Downstream models use `embedding_age_hours` and `embedding_coverage` to mathematically down-weight stale optical features while relying on all-weather Sentinel-1 radar and real-time weather.
+- **Static Terrain & Geology (Copernicus DEM & GSI NLSM):** Invariant geomorphology does not decay and is cached directly in memory via `StaticLayers`, enabling zero-overhead vector fusion.
 The system includes `reference_windows`—an unoptimized, pure-Python mathematical oracle. Unit tests enforce bit-for-bit equivalence ($100\%$ agreement) between the database bucket engine and the reference oracle under arbitrary missing-sensor and out-of-order conditions.
 
 ---
@@ -397,7 +464,7 @@ When evaluating historical disasters or extracting ML training sets at past time
 ## 4. Empirical Evaluation Demos & Historical Replays
 
 ### 4.1. Benchmark Event 1: July 2024 Shirur Catastrophic Landslide (NH 66)
-- **Focal Hexagon Cell:** `8760b526dffffff` (Center: $14.61^\circ\text{ N}, 74.45^\circ\text{ E}$, Ankola taluk, Uttara Kannada)
+- **Focal Hexagon Cell:** `8760ad372ffffff` (Shirur NH-66 Ch. 148.000: $14.6036^\circ\text{ N}, 74.3712^\circ\text{ E}$, Ankola taluk, Uttara Kannada)
 - **Disaster Context:** Catastrophic hillside collapse along NH 66 burying vehicles and displacing riverbanks following extreme monsoon squalls.
 
 ```
@@ -426,7 +493,7 @@ SHIRUR MULTI-SENSOR WORLDSTATE EVOLUTION:
    - soil_moisture_rootzone__1h        :    0.492 m³/m³ (coverage: 100% - Full Saturation)
    - discharge__1h                     :  355.000 m³/s  (coverage: 100% - Major Surge)
    - compound_saturation               :  355.709       (EXTREME HAZARD TRIGGER)
-   - slope_shear_risk                  :   26.775       (31.5° Slope * 0.85 GSI Susceptibility)
+   - slope_shear_risk                  :    0.671       (1.0° Cell Slope * 0.6714 GSI Susceptibility)
    - insat_cloud_top_tb__1h            :  196.200 K     (Violent Overshooting Cloud Top)
    - insat_convective_cooling_rate     :  -16.200 K/15m (Severe Convective Updraft)
    - sar_water_fraction__1h            :    0.400       (Mud/Water Debris Overwash)

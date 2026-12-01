@@ -1,0 +1,149 @@
+{
+  "encoder": "Clay v1 12-layer DOFA ViT (serialized_state_dict.pt)",
+  "auxiliary_check": "Prithvi-EO-1.0-100M 12-layer ViT",
+  "num_parent_chips": 10,
+  "total_patch_tokens": 1960,
+  "n_components": 32,
+  "explained_variance_ratio_sum": 0.9319,
+  "top5_component_variance": [
+    0.6841,
+    0.1078,
+    0.0402,
+    0.015,
+    0.0115
+  ],
+  "prithvi_mean_token_norm": 8.8321,
+  "pooled_h3_res7_cells": 190,
+  "chips": [
+    {
+      "parent_cell": "8660ad377ffffff",
+      "bbox": [
+        74.3362058707882,
+        14.53786916757126,
+        74.4104599393767,
+        14.60973406157054
+      ],
+      "s1_scene": "S1A_IW_GRDH_1SDV_20240904T005617_20240904T005642_055508_06C5D0_rtc",
+      "s2_scene": "S2A_43PDS_20240114_0_L2A",
+      "dem_tile": "Copernicus_DSM_COG_10_N14_00_E074_00_DEM",
+      "region": "Shirur_NH66"
+    },
+    {
+      "parent_cell": "86601529fffffff",
+      "bbox": [
+        75.69340888655697,
+        12.386991153196915,
+        75.7669967456265,
+        12.458856047196194
+      ],
+      "s1_scene": "S1A_IW_GRDH_1SDV_20240911T004836_20240911T004901_055610_06C9E2_rtc",
+      "s2_scene": "S2B_43PEP_20240205_0_L2A",
+      "dem_tile": "Copernicus_DSM_COG_10_N12_00_E075_00_DEM",
+      "region": "Madikeri_Highland"
+    },
+    {
+      "parent_cell": "866011707ffffff",
+      "bbox": [
+        75.2122956410837,
+        13.161245402250968,
+        75.28610996023102,
+        13.233110296250247
+      ],
+      "s1_scene": "S1A_IW_GRDH_1SDV_20240911T004836_20240911T004901_055610_06C9E2_rtc",
+      "s2_scene": "S2B_43PEQ_20240205_0_L2A",
+      "dem_tile": "Copernicus_DSM_COG_10_N13_00_E075_00_DEM",
+      "region": "Kudremukh_Ridge"
+    },
+    {
+      "parent_cell": "86601ed27ffffff",
+      "bbox": [
+        75.04290861809069,
+        13.469347105023779,
+        75.11681720230443,
+        13.541211999023059
+      ],
+      "s1_scene": "S1A_IW_GRDH_1SDV_20240911T004836_20240911T004901_055610_06C9E2_rtc",
+      "s2_scene": "S2B_43PER_20240205_0_L2A",
+      "dem_tile": "Copernicus_DSM_COG_10_N13_00_E075_00_DEM",
+      "region": "Agumbe_Ghat"
+    },
+    {
+      "parent_cell": "866011277ffffff",
+      "bbox": [
+        74.80937366727888,
+        12.8490843889711,
+        74.88309489557055,
+        12.92094928297038
+      ],
+      "s1_scene": "S1A_IW_GRDH_1SDV_20240911T004836_20240911T004901_055610_06C9E2_rtc",
+      "s2_scene": "S2B_43PDQ_20240205_0_L2A",
+      "dem_tile": "Copernicus_DSM_COG_10_N12_00_E074_00_DEM",
+      "region": "Mangaluru_Coast"
+    },
+    {
+      "parent_cell": "8660ad2cfffffff",
+      "bbox": [
+        74.1383721069646,
+        14.789481182449443,
+        74.21271176904673,
+        14.861346076448722
+      ],
+      "s1_scene": "S1A_IW_GRDH_1SDV_20240904T005617_20240904T005642_055508_06C5D0_rtc",
+      "s2_scene": "S2A_43PDS_20240114_0_L2A",
+      "dem_tile": "Copernicus_DSM_COG_10_N14_00_E074_00_DEM",
+      "region": "Karwar_Kali"
+    },
+    {
+      "parent_cell": "8660adae7ffffff",
+      "bbox": [
+        74.420776657104,
+        14.38581123841849,
+        74.49497978716838,
+        14.45767613241777
+      ],
+      "s1_scene": "S1A_IW_GRDH_1SDV_20240904T005617_20240904T005642_055508_06C5D0_rtc",
+      "s2_scene": "S2A_43PDS_20240114_0_L2A",
+      "dem_tile": "Copernicus_DSM_COG_10_N14_00_E074_00_DEM",
+      "region": "Kumta_Plain"
+    },
+    {
+      "parent_cell": "86601e98fffffff",
+      "bbox": [
+        74.78429374771017,
+        13.312330313849104,
+        74.85815399501328,
+        13.384195207848384
+      ],
+      "s1_scene": "S1A_IW_GRDH_1SDV_20240911T004836_20240911T004901_055610_06C9E2_rtc",
+      "s2_scene": "S2B_43PDQ_20240205_0_L2A",
+      "dem_tile": "Copernicus_DSM_COG_10_N13_00_E074_00_DEM",
+      "region": "Udupi_Delta"
+    },
+    {
+      "parent_cell": "86601e497ffffff",
+      "bbox": [
+        74.76216158591117,
+        14.186298651096694,
+        74.83629877770542,
+        14.258163545095973
+      ],
+      "s1_scene": "S1A_IW_GRDH_1SDV_20240911T004811_20240911T004836_055610_06C9E2_rtc",
+      "s2_scene": "S2A_43PDR_20240114_0_L2A",
+      "dem_tile": "Copernicus_DSM_COG_10_N14_00_E074_00_DEM",
+      "region": "JogFalls_Gorge"
+    },
+    {
+      "parent_cell": "8660ad737ffffff",
+      "bbox": [
+        74.68180297742076,
+        14.954609200950976,
+        74.7561997006177,
+        15.026474094950256
+      ],
+      "s1_scene": "S1A_IW_GRDH_1SDV_20240911T004811_20240911T004836_055610_06C9E2_rtc",
+      "s2_scene": "S2A_43PDS_20240114_0_L2A",
+      "dem_tile": "Copernicus_DSM_COG_10_N14_00_E074_00_DEM",
+      "region": "Yellapur_Plateau"
+    }
+  ]
+}

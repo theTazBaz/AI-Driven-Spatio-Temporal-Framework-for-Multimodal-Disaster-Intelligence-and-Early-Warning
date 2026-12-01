@@ -504,16 +504,52 @@ class GeologySource(Protocol):
 
 
 class GSIGeologySource:
-    """Geological Survey of India (GSI) susceptibility & lithology provider for Western Ghats."""
+    """Real GSI NGDR 1:50k lithology, GSI inventory, and ILSM provider for Western Ghats."""
+
+    DEFAULT_DATA_PATH = Path(__file__).resolve().parent / "data" / "gsi_westghats_res7.json.gz"
+
+    def __init__(self, data_path: Path | None = None) -> None:
+        import gzip
+
+        path = data_path or self.DEFAULT_DATA_PATH
+        if not path.exists():
+            raise FileNotFoundError(
+                f"GSI spatial data file not found at {path}. "
+                "Run `python -m disaster_intel.state.gsi_builder` to generate it."
+            )
+        with gzip.open(path, "rt", encoding="utf-8") as fh:
+            payload = json.load(fh)
+        self._meta: dict[str, str] = {str(k): str(v) for k, v in payload.get("meta", {}).items()}
+        self._cells: dict[str, dict[str, object]] = dict(payload.get("cells", {}))
+
+    @property
+    def meta(self) -> dict[str, str]:
+        return dict(self._meta)
+
+    def get_record(self, lat: float, lon: float) -> dict[str, object] | None:
+        """Look up full GSI record for a coordinate (with k<=2 boundary cell snapping)."""
+        cell = h3.latlng_to_cell(lat, lon, 7)
+        rec = self._cells.get(cell)
+        if rec is not None:
+            return rec
+        for k in (1, 2):
+            for nbr in h3.grid_ring(cell, k):
+                rec = self._cells.get(nbr)
+                if rec is not None:
+                    return rec
+        return None
+
+    def get_lithology(self, lat: float, lon: float) -> str:
+        """Return official GSI NGDR 1:50k rock unit string for the coordinate."""
+        rec = self.get_record(lat, lon)
+        return str(rec.get("lith", "COASTAL_ALLUVIUM")) if rec is not None else "COASTAL_ALLUVIUM"
 
     def get_geology(self, lat: float, lon: float) -> tuple[float, float]:
-        """Return (susceptibility_index, lithology_cohesion) for coordinate."""
-        if lon < 74.95:
-            return (0.2, 0.2)
-        elif 74.95 <= lon <= 75.20:
-            return (0.8, 0.4)
-        else:
-            return (0.3, 0.9)
+        """Return (susceptibility_index, lithology_cohesion) from real spatial GSI data."""
+        rec = self.get_record(lat, lon)
+        if rec is None:
+            return (0.1, 0.1)
+        return (float(str(rec["s"])), float(str(rec["c"])))
 
     def geology(self, points: Sequence[tuple[float, float]]) -> list[tuple[float, float]]:
         return [self.get_geology(lat, lon) for lat, lon in points]
@@ -632,7 +668,7 @@ def main(argv: Sequence[str] | None = None) -> None:
     geology: GeologySource | None = None
     if args.geology == "gsi":
         geology = GSIGeologySource()
-        meta["geology"] = "GSI National Landslide Susceptibility & Lithology"
+        meta["geology"] = "GSI NGDR 1:50k Lithology + GSI Landslide Inventory + IITD ILSM"
     print(f"Building static layers for {len(cells):,} cells (source={args.source}) ...")
     layers = build_static_layers(
         cells,

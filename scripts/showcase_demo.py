@@ -168,8 +168,8 @@ def fetch_readings(adapter: OpenMeteoAdapter, nodes, start: str, end: str, use_c
 
 def main() -> None:  # noqa: C901, PLR0915
     ap = argparse.ArgumentParser()
-    ap.add_argument("--lat", type=float, default=14.98, help="focal point (default: Shirur)")
-    ap.add_argument("--lon", type=float, default=74.30)
+    ap.add_argument("--lat", type=float, default=14.6036, help="focal point (default: Shirur)")
+    ap.add_argument("--lon", type=float, default=74.3712)
     ap.add_argument("--ring", type=int, default=3, help="H3 k-ring radius around focal cell")
     ap.add_argument("--start", default="2024-07-08")
     ap.add_argument("--end", default="2024-07-20")
@@ -993,14 +993,14 @@ HTML = r"""<!doctype html>
       </div>
 
       <div style="margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center;">
-        <span class="cell-id-badge" id="insp-cell-id">8760b2494ffffff</span>
+        <span class="cell-id-badge" id="insp-cell-id">8760ad372ffffff</span>
         <span style="font-size: 11px; color: #94a3b8;" id="insp-dist">0.0 km from epicenter</span>
       </div>
 
       <div class="topo-grid">
         <div class="topo-item">
           <div style="color:#94a3b8">Centroid Lat, Lon</div>
-          <div class="topo-val" id="insp-coords">14.9800, 74.3000</div>
+          <div class="topo-val" id="insp-coords">14.6036, 74.3712</div>
         </div>
         <div class="topo-item">
           <div style="color:#94a3b8">Elevation (m)</div>

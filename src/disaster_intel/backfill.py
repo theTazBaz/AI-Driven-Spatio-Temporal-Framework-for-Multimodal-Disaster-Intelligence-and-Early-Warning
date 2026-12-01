@@ -57,9 +57,9 @@ BENCHMARK_WINDOWS: dict[str, HistoricalWindow] = {
         description="July 2024 catastrophic NH 66 landslide in Shirur, Ankola, Uttara Kannada",
         start=datetime(2024, 7, 14, 0, 0, tzinfo=UTC),
         end=datetime(2024, 7, 18, 23, 0, tzinfo=UTC),
-        center_lat=14.61,
-        center_lon=74.45,
-        focal_cells=("8760ad305ffffff",),
+        center_lat=14.6036,
+        center_lon=74.3712,
+        focal_cells=("8760ad372ffffff",),
     ),
     "uttara_kannada_floods_2021": HistoricalWindow(
         name="uttara_kannada_floods_2021",
@@ -84,9 +84,9 @@ BENCHMARK_WINDOWS: dict[str, HistoricalWindow] = {
         description="January 2024 dry winter baseline with minimal precipitation and baseflow",
         start=datetime(2024, 1, 10, 0, 0, tzinfo=UTC),
         end=datetime(2024, 1, 15, 23, 0, tzinfo=UTC),
-        center_lat=14.61,
-        center_lon=74.45,
-        focal_cells=("8760ad305ffffff", "876015298ffffff"),
+        center_lat=14.6036,
+        center_lon=74.3712,
+        focal_cells=("8760ad372ffffff", "876015298ffffff"),
     ),
 }
 
@@ -251,7 +251,7 @@ class BackfillEngine:
 
         target_cells = list(cells) if cells else list(active_window.focal_cells)
         if not target_cells:
-            target_cells = ["8760b526dffffff"]
+            target_cells = list(BENCHMARK_WINDOWS["shirur_landslide_2024"].focal_cells)
 
         obs_stream = observations or generate_historical_spell(active_window, target_cells)
 

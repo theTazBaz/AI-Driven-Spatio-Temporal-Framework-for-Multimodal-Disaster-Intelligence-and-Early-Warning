@@ -296,7 +296,7 @@ def main() -> None:
 
     layers = StaticLayers.load()
     spec = FeatureSpec.v3()
-    assembler = StateAssembler(layers, hot=hot, cold=cold, clock=clock)
+    assembler = StateAssembler(layers, hot=hot, cold=cold, spec=spec, clock=clock)
 
     print("  [LIVE INITIALIZATION COMPLETE]")
     print(f"  - Study Grid           : {len(grid):,} H3 Res-7 cells initialized")

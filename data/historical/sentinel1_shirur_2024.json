@@ -1,0 +1,2104 @@
+{
+  "meta": {
+    "scene_id": "S1A_IW_GRDH_1SDV_20240823T005617_20240823T005642_055333_06BF4D_rtc",
+    "timestamp": "2024-08-23T00:56:29.552743+00:00",
+    "bbox": [
+      74.25,
+      14.48,
+      74.5,
+      14.72
+    ],
+    "overview_level": 1,
+    "crs": "EPSG:32643",
+    "tiles_decoded": 16,
+    "bytes_streamed": 13423951,
+    "total_cog_bytes": 1824964008,
+    "lee_filtered": true,
+    "otsu_threshold_db": -17.321,
+    "pixel_count": 450216,
+    "cells_covered": 130,
+    "zero_disk_retention": true
+  },
+  "observations": [
+    {
+      "cell": "8760ad254ffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_water_fraction",
+      "source": "sentinel-1",
+      "value": 0.88954,
+      "unit": "fraction"
+    },
+    {
+      "cell": "8760ad254ffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_vh_backscatter_db",
+      "source": "sentinel-1",
+      "value": -21.12889,
+      "unit": "dB"
+    },
+    {
+      "cell": "8760ad209ffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_water_fraction",
+      "source": "sentinel-1",
+      "value": 0.27877,
+      "unit": "fraction"
+    },
+    {
+      "cell": "8760ad209ffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_vh_backscatter_db",
+      "source": "sentinel-1",
+      "value": -15.15542,
+      "unit": "dB"
+    },
+    {
+      "cell": "8760ad208ffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_water_fraction",
+      "source": "sentinel-1",
+      "value": 0.03057,
+      "unit": "fraction"
+    },
+    {
+      "cell": "8760ad208ffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_vh_backscatter_db",
+      "source": "sentinel-1",
+      "value": -12.82301,
+      "unit": "dB"
+    },
+    {
+      "cell": "8760ad20cffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_water_fraction",
+      "source": "sentinel-1",
+      "value": 0.00104,
+      "unit": "fraction"
+    },
+    {
+      "cell": "8760ad20cffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_vh_backscatter_db",
+      "source": "sentinel-1",
+      "value": -12.69135,
+      "unit": "dB"
+    },
+    {
+      "cell": "8760ad201ffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_water_fraction",
+      "source": "sentinel-1",
+      "value": 0.00112,
+      "unit": "fraction"
+    },
+    {
+      "cell": "8760ad201ffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_vh_backscatter_db",
+      "source": "sentinel-1",
+      "value": -12.46519,
+      "unit": "dB"
+    },
+    {
+      "cell": "8760ad200ffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_water_fraction",
+      "source": "sentinel-1",
+      "value": 0.0,
+      "unit": "fraction"
+    },
+    {
+      "cell": "8760ad200ffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_vh_backscatter_db",
+      "source": "sentinel-1",
+      "value": -11.92018,
+      "unit": "dB"
+    },
+    {
+      "cell": "8760ad204ffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_water_fraction",
+      "source": "sentinel-1",
+      "value": 0.0,
+      "unit": "fraction"
+    },
+    {
+      "cell": "8760ad204ffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_vh_backscatter_db",
+      "source": "sentinel-1",
+      "value": -11.91172,
+      "unit": "dB"
+    },
+    {
+      "cell": "8760ad231ffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_water_fraction",
+      "source": "sentinel-1",
+      "value": 0.02604,
+      "unit": "fraction"
+    },
+    {
+      "cell": "8760ad231ffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_vh_backscatter_db",
+      "source": "sentinel-1",
+      "value": -12.15365,
+      "unit": "dB"
+    },
+    {
+      "cell": "8760ad230ffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_water_fraction",
+      "source": "sentinel-1",
+      "value": 0.01211,
+      "unit": "fraction"
+    },
+    {
+      "cell": "8760ad230ffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_vh_backscatter_db",
+      "source": "sentinel-1",
+      "value": -12.5006,
+      "unit": "dB"
+    },
+    {
+      "cell": "8760ad234ffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_water_fraction",
+      "source": "sentinel-1",
+      "value": 0.01959,
+      "unit": "fraction"
+    },
+    {
+      "cell": "8760ad234ffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_vh_backscatter_db",
+      "source": "sentinel-1",
+      "value": -12.59514,
+      "unit": "dB"
+    },
+    {
+      "cell": "8760ad3a9ffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_water_fraction",
+      "source": "sentinel-1",
+      "value": 0.00069,
+      "unit": "fraction"
+    },
+    {
+      "cell": "8760ad3a9ffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_vh_backscatter_db",
+      "source": "sentinel-1",
+      "value": -12.10947,
+      "unit": "dB"
+    },
+    {
+      "cell": "8760ad3a8ffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_water_fraction",
+      "source": "sentinel-1",
+      "value": 0.0,
+      "unit": "fraction"
+    },
+    {
+      "cell": "8760ad3a8ffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_vh_backscatter_db",
+      "source": "sentinel-1",
+      "value": -11.89395,
+      "unit": "dB"
+    },
+    {
+      "cell": "8760ad3acffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_water_fraction",
+      "source": "sentinel-1",
+      "value": 0.0,
+      "unit": "fraction"
+    },
+    {
+      "cell": "8760ad3acffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_vh_backscatter_db",
+      "source": "sentinel-1",
+      "value": -12.00867,
+      "unit": "dB"
+    },
+    {
+      "cell": "8760ad3a1ffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_water_fraction",
+      "source": "sentinel-1",
+      "value": 0.00774,
+      "unit": "fraction"
+    },
+    {
+      "cell": "8760ad3a1ffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_vh_backscatter_db",
+      "source": "sentinel-1",
+      "value": -12.03895,
+      "unit": "dB"
+    },
+    {
+      "cell": "8760ad3adffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_water_fraction",
+      "source": "sentinel-1",
+      "value": 0.00161,
+      "unit": "fraction"
+    },
+    {
+      "cell": "8760ad3adffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_vh_backscatter_db",
+      "source": "sentinel-1",
+      "value": -11.98771,
+      "unit": "dB"
+    },
+    {
+      "cell": "8760ad235ffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_water_fraction",
+      "source": "sentinel-1",
+      "value": 0.01966,
+      "unit": "fraction"
+    },
+    {
+      "cell": "8760ad235ffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_vh_backscatter_db",
+      "source": "sentinel-1",
+      "value": -12.42421,
+      "unit": "dB"
+    },
+    {
+      "cell": "8760ad205ffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_water_fraction",
+      "source": "sentinel-1",
+      "value": 0.0,
+      "unit": "fraction"
+    },
+    {
+      "cell": "8760ad205ffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_vh_backscatter_db",
+      "source": "sentinel-1",
+      "value": -11.83247,
+      "unit": "dB"
+    },
+    {
+      "cell": "8760ad20dffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_water_fraction",
+      "source": "sentinel-1",
+      "value": 0.01614,
+      "unit": "fraction"
+    },
+    {
+      "cell": "8760ad20dffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_vh_backscatter_db",
+      "source": "sentinel-1",
+      "value": -13.68218,
+      "unit": "dB"
+    },
+    {
+      "cell": "8760ad312ffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_water_fraction",
+      "source": "sentinel-1",
+      "value": 0.00071,
+      "unit": "fraction"
+    },
+    {
+      "cell": "8760ad312ffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_vh_backscatter_db",
+      "source": "sentinel-1",
+      "value": -12.09466,
+      "unit": "dB"
+    },
+    {
+      "cell": "8760ad31affffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_water_fraction",
+      "source": "sentinel-1",
+      "value": 0.00225,
+      "unit": "fraction"
+    },
+    {
+      "cell": "8760ad31affffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_vh_backscatter_db",
+      "source": "sentinel-1",
+      "value": -11.98,
+      "unit": "dB"
+    },
+    {
+      "cell": "8760ad222ffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_water_fraction",
+      "source": "sentinel-1",
+      "value": 0.01063,
+      "unit": "fraction"
+    },
+    {
+      "cell": "8760ad222ffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_vh_backscatter_db",
+      "source": "sentinel-1",
+      "value": -11.86576,
+      "unit": "dB"
+    },
+    {
+      "cell": "8760ad22affffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_water_fraction",
+      "source": "sentinel-1",
+      "value": 0.00613,
+      "unit": "fraction"
+    },
+    {
+      "cell": "8760ad22affffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_vh_backscatter_db",
+      "source": "sentinel-1",
+      "value": -12.32898,
+      "unit": "dB"
+    },
+    {
+      "cell": "8760ad272ffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_water_fraction",
+      "source": "sentinel-1",
+      "value": 0.82488,
+      "unit": "fraction"
+    },
+    {
+      "cell": "8760ad272ffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_vh_backscatter_db",
+      "source": "sentinel-1",
+      "value": -20.39195,
+      "unit": "dB"
+    },
+    {
+      "cell": "8760ad313ffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_water_fraction",
+      "source": "sentinel-1",
+      "value": 0.00257,
+      "unit": "fraction"
+    },
+    {
+      "cell": "8760ad313ffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_vh_backscatter_db",
+      "source": "sentinel-1",
+      "value": -11.89116,
+      "unit": "dB"
+    },
+    {
+      "cell": "8760ad31bffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_water_fraction",
+      "source": "sentinel-1",
+      "value": 0.00161,
+      "unit": "fraction"
+    },
+    {
+      "cell": "8760ad31bffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_vh_backscatter_db",
+      "source": "sentinel-1",
+      "value": -11.75571,
+      "unit": "dB"
+    },
+    {
+      "cell": "8760ad223ffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_water_fraction",
+      "source": "sentinel-1",
+      "value": 0.00194,
+      "unit": "fraction"
+    },
+    {
+      "cell": "8760ad223ffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_vh_backscatter_db",
+      "source": "sentinel-1",
+      "value": -11.72469,
+      "unit": "dB"
+    },
+    {
+      "cell": "8760ad22bffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_water_fraction",
+      "source": "sentinel-1",
+      "value": 0.00291,
+      "unit": "fraction"
+    },
+    {
+      "cell": "8760ad22bffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_vh_backscatter_db",
+      "source": "sentinel-1",
+      "value": -13.26222,
+      "unit": "dB"
+    },
+    {
+      "cell": "8760ad31effffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_water_fraction",
+      "source": "sentinel-1",
+      "value": 0.0,
+      "unit": "fraction"
+    },
+    {
+      "cell": "8760ad31effffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_vh_backscatter_db",
+      "source": "sentinel-1",
+      "value": -11.7138,
+      "unit": "dB"
+    },
+    {
+      "cell": "8760ad226ffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_water_fraction",
+      "source": "sentinel-1",
+      "value": 0.00097,
+      "unit": "fraction"
+    },
+    {
+      "cell": "8760ad226ffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_vh_backscatter_db",
+      "source": "sentinel-1",
+      "value": -12.33687,
+      "unit": "dB"
+    },
+    {
+      "cell": "8760ad22effffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_water_fraction",
+      "source": "sentinel-1",
+      "value": 0.0,
+      "unit": "fraction"
+    },
+    {
+      "cell": "8760ad22effffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_vh_backscatter_db",
+      "source": "sentinel-1",
+      "value": -12.25556,
+      "unit": "dB"
+    },
+    {
+      "cell": "8760ad276ffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_water_fraction",
+      "source": "sentinel-1",
+      "value": 0.4126,
+      "unit": "fraction"
+    },
+    {
+      "cell": "8760ad276ffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_vh_backscatter_db",
+      "source": "sentinel-1",
+      "value": -16.80048,
+      "unit": "dB"
+    },
+    {
+      "cell": "8760ad316ffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_water_fraction",
+      "source": "sentinel-1",
+      "value": 0.03734,
+      "unit": "fraction"
+    },
+    {
+      "cell": "8760ad316ffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_vh_backscatter_db",
+      "source": "sentinel-1",
+      "value": -12.3207,
+      "unit": "dB"
+    },
+    {
+      "cell": "8760ad310ffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_water_fraction",
+      "source": "sentinel-1",
+      "value": 0.0325,
+      "unit": "fraction"
+    },
+    {
+      "cell": "8760ad310ffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_vh_backscatter_db",
+      "source": "sentinel-1",
+      "value": -12.26329,
+      "unit": "dB"
+    },
+    {
+      "cell": "8760ad318ffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_water_fraction",
+      "source": "sentinel-1",
+      "value": 0.01644,
+      "unit": "fraction"
+    },
+    {
+      "cell": "8760ad318ffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_vh_backscatter_db",
+      "source": "sentinel-1",
+      "value": -12.2361,
+      "unit": "dB"
+    },
+    {
+      "cell": "8760ad220ffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_water_fraction",
+      "source": "sentinel-1",
+      "value": 0.00161,
+      "unit": "fraction"
+    },
+    {
+      "cell": "8760ad220ffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_vh_backscatter_db",
+      "source": "sentinel-1",
+      "value": -11.97038,
+      "unit": "dB"
+    },
+    {
+      "cell": "8760ad228ffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_water_fraction",
+      "source": "sentinel-1",
+      "value": 0.0,
+      "unit": "fraction"
+    },
+    {
+      "cell": "8760ad228ffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_vh_backscatter_db",
+      "source": "sentinel-1",
+      "value": -12.39246,
+      "unit": "dB"
+    },
+    {
+      "cell": "8760ad311ffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_water_fraction",
+      "source": "sentinel-1",
+      "value": 0.04952,
+      "unit": "fraction"
+    },
+    {
+      "cell": "8760ad311ffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_vh_backscatter_db",
+      "source": "sentinel-1",
+      "value": -12.50838,
+      "unit": "dB"
+    },
+    {
+      "cell": "8760ad319ffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_water_fraction",
+      "source": "sentinel-1",
+      "value": 0.00161,
+      "unit": "fraction"
+    },
+    {
+      "cell": "8760ad319ffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_vh_backscatter_db",
+      "source": "sentinel-1",
+      "value": -12.13503,
+      "unit": "dB"
+    },
+    {
+      "cell": "8760ad221ffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_water_fraction",
+      "source": "sentinel-1",
+      "value": 0.00258,
+      "unit": "fraction"
+    },
+    {
+      "cell": "8760ad221ffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_vh_backscatter_db",
+      "source": "sentinel-1",
+      "value": -11.80286,
+      "unit": "dB"
+    },
+    {
+      "cell": "8760ad229ffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_water_fraction",
+      "source": "sentinel-1",
+      "value": 0.02001,
+      "unit": "fraction"
+    },
+    {
+      "cell": "8760ad229ffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_vh_backscatter_db",
+      "source": "sentinel-1",
+      "value": -13.21162,
+      "unit": "dB"
+    },
+    {
+      "cell": "8760ad314ffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_water_fraction",
+      "source": "sentinel-1",
+      "value": 0.00115,
+      "unit": "fraction"
+    },
+    {
+      "cell": "8760ad314ffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_vh_backscatter_db",
+      "source": "sentinel-1",
+      "value": -12.20115,
+      "unit": "dB"
+    },
+    {
+      "cell": "8760ad31cffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_water_fraction",
+      "source": "sentinel-1",
+      "value": 0.04121,
+      "unit": "fraction"
+    },
+    {
+      "cell": "8760ad31cffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_vh_backscatter_db",
+      "source": "sentinel-1",
+      "value": -12.13049,
+      "unit": "dB"
+    },
+    {
+      "cell": "8760ad224ffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_water_fraction",
+      "source": "sentinel-1",
+      "value": 0.0058,
+      "unit": "fraction"
+    },
+    {
+      "cell": "8760ad224ffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_vh_backscatter_db",
+      "source": "sentinel-1",
+      "value": -11.95778,
+      "unit": "dB"
+    },
+    {
+      "cell": "8760ad22cffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_water_fraction",
+      "source": "sentinel-1",
+      "value": 0.0,
+      "unit": "fraction"
+    },
+    {
+      "cell": "8760ad22cffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_vh_backscatter_db",
+      "source": "sentinel-1",
+      "value": -12.44928,
+      "unit": "dB"
+    },
+    {
+      "cell": "8760ad315ffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_water_fraction",
+      "source": "sentinel-1",
+      "value": 0.00129,
+      "unit": "fraction"
+    },
+    {
+      "cell": "8760ad315ffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_vh_backscatter_db",
+      "source": "sentinel-1",
+      "value": -12.15965,
+      "unit": "dB"
+    },
+    {
+      "cell": "8760ad31dffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_water_fraction",
+      "source": "sentinel-1",
+      "value": 0.04858,
+      "unit": "fraction"
+    },
+    {
+      "cell": "8760ad31dffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_vh_backscatter_db",
+      "source": "sentinel-1",
+      "value": -12.56699,
+      "unit": "dB"
+    },
+    {
+      "cell": "8760ad225ffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_water_fraction",
+      "source": "sentinel-1",
+      "value": 0.00032,
+      "unit": "fraction"
+    },
+    {
+      "cell": "8760ad225ffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_vh_backscatter_db",
+      "source": "sentinel-1",
+      "value": -11.67953,
+      "unit": "dB"
+    },
+    {
+      "cell": "8760ad22dffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_water_fraction",
+      "source": "sentinel-1",
+      "value": 0.0071,
+      "unit": "fraction"
+    },
+    {
+      "cell": "8760ad22dffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_vh_backscatter_db",
+      "source": "sentinel-1",
+      "value": -12.75808,
+      "unit": "dB"
+    },
+    {
+      "cell": "8760ad302ffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_water_fraction",
+      "source": "sentinel-1",
+      "value": 0.00129,
+      "unit": "fraction"
+    },
+    {
+      "cell": "8760ad302ffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_vh_backscatter_db",
+      "source": "sentinel-1",
+      "value": -12.14512,
+      "unit": "dB"
+    },
+    {
+      "cell": "8760ad30affffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_water_fraction",
+      "source": "sentinel-1",
+      "value": 0.00032,
+      "unit": "fraction"
+    },
+    {
+      "cell": "8760ad30affffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_vh_backscatter_db",
+      "source": "sentinel-1",
+      "value": -11.98087,
+      "unit": "dB"
+    },
+    {
+      "cell": "8760ad352ffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_water_fraction",
+      "source": "sentinel-1",
+      "value": 0.00032,
+      "unit": "fraction"
+    },
+    {
+      "cell": "8760ad352ffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_vh_backscatter_db",
+      "source": "sentinel-1",
+      "value": -12.42369,
+      "unit": "dB"
+    },
+    {
+      "cell": "8760ad333ffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_water_fraction",
+      "source": "sentinel-1",
+      "value": 0.00627,
+      "unit": "fraction"
+    },
+    {
+      "cell": "8760ad333ffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_vh_backscatter_db",
+      "source": "sentinel-1",
+      "value": -12.28526,
+      "unit": "dB"
+    },
+    {
+      "cell": "8760ad303ffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_water_fraction",
+      "source": "sentinel-1",
+      "value": 0.0,
+      "unit": "fraction"
+    },
+    {
+      "cell": "8760ad303ffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_vh_backscatter_db",
+      "source": "sentinel-1",
+      "value": -11.99923,
+      "unit": "dB"
+    },
+    {
+      "cell": "8760ad30bffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_water_fraction",
+      "source": "sentinel-1",
+      "value": 0.00193,
+      "unit": "fraction"
+    },
+    {
+      "cell": "8760ad30bffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_vh_backscatter_db",
+      "source": "sentinel-1",
+      "value": -11.82088,
+      "unit": "dB"
+    },
+    {
+      "cell": "8760ad353ffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_water_fraction",
+      "source": "sentinel-1",
+      "value": 0.00226,
+      "unit": "fraction"
+    },
+    {
+      "cell": "8760ad353ffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_vh_backscatter_db",
+      "source": "sentinel-1",
+      "value": -12.43598,
+      "unit": "dB"
+    },
+    {
+      "cell": "8760ad306ffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_water_fraction",
+      "source": "sentinel-1",
+      "value": 0.0132,
+      "unit": "fraction"
+    },
+    {
+      "cell": "8760ad306ffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_vh_backscatter_db",
+      "source": "sentinel-1",
+      "value": -12.20214,
+      "unit": "dB"
+    },
+    {
+      "cell": "8760ad30effffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_water_fraction",
+      "source": "sentinel-1",
+      "value": 0.10048,
+      "unit": "fraction"
+    },
+    {
+      "cell": "8760ad30effffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_vh_backscatter_db",
+      "source": "sentinel-1",
+      "value": -13.17658,
+      "unit": "dB"
+    },
+    {
+      "cell": "8760ad356ffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_water_fraction",
+      "source": "sentinel-1",
+      "value": 0.0,
+      "unit": "fraction"
+    },
+    {
+      "cell": "8760ad356ffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_vh_backscatter_db",
+      "source": "sentinel-1",
+      "value": -12.23203,
+      "unit": "dB"
+    },
+    {
+      "cell": "8760ad35effffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_water_fraction",
+      "source": "sentinel-1",
+      "value": 0.02485,
+      "unit": "fraction"
+    },
+    {
+      "cell": "8760ad35effffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_vh_backscatter_db",
+      "source": "sentinel-1",
+      "value": -12.94285,
+      "unit": "dB"
+    },
+    {
+      "cell": "8760ad300ffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_water_fraction",
+      "source": "sentinel-1",
+      "value": 0.00032,
+      "unit": "fraction"
+    },
+    {
+      "cell": "8760ad300ffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_vh_backscatter_db",
+      "source": "sentinel-1",
+      "value": -12.04163,
+      "unit": "dB"
+    },
+    {
+      "cell": "8760ad308ffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_water_fraction",
+      "source": "sentinel-1",
+      "value": 0.02514,
+      "unit": "fraction"
+    },
+    {
+      "cell": "8760ad308ffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_vh_backscatter_db",
+      "source": "sentinel-1",
+      "value": -12.62876,
+      "unit": "dB"
+    },
+    {
+      "cell": "8760ad350ffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_water_fraction",
+      "source": "sentinel-1",
+      "value": 0.0058,
+      "unit": "fraction"
+    },
+    {
+      "cell": "8760ad350ffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_vh_backscatter_db",
+      "source": "sentinel-1",
+      "value": -12.87555,
+      "unit": "dB"
+    },
+    {
+      "cell": "8760ad331ffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_water_fraction",
+      "source": "sentinel-1",
+      "value": 0.0138,
+      "unit": "fraction"
+    },
+    {
+      "cell": "8760ad331ffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_vh_backscatter_db",
+      "source": "sentinel-1",
+      "value": -12.21196,
+      "unit": "dB"
+    },
+    {
+      "cell": "8760ad301ffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_water_fraction",
+      "source": "sentinel-1",
+      "value": 0.0029,
+      "unit": "fraction"
+    },
+    {
+      "cell": "8760ad301ffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_vh_backscatter_db",
+      "source": "sentinel-1",
+      "value": -12.03669,
+      "unit": "dB"
+    },
+    {
+      "cell": "8760ad309ffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_water_fraction",
+      "source": "sentinel-1",
+      "value": 0.00161,
+      "unit": "fraction"
+    },
+    {
+      "cell": "8760ad309ffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_vh_backscatter_db",
+      "source": "sentinel-1",
+      "value": -11.86786,
+      "unit": "dB"
+    },
+    {
+      "cell": "8760ad351ffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_water_fraction",
+      "source": "sentinel-1",
+      "value": 0.17748,
+      "unit": "fraction"
+    },
+    {
+      "cell": "8760ad351ffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_vh_backscatter_db",
+      "source": "sentinel-1",
+      "value": -14.71389,
+      "unit": "dB"
+    },
+    {
+      "cell": "8760ad304ffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_water_fraction",
+      "source": "sentinel-1",
+      "value": 0.00579,
+      "unit": "fraction"
+    },
+    {
+      "cell": "8760ad304ffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_vh_backscatter_db",
+      "source": "sentinel-1",
+      "value": -12.17541,
+      "unit": "dB"
+    },
+    {
+      "cell": "8760ad30cffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_water_fraction",
+      "source": "sentinel-1",
+      "value": 0.07115,
+      "unit": "fraction"
+    },
+    {
+      "cell": "8760ad30cffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_vh_backscatter_db",
+      "source": "sentinel-1",
+      "value": -12.77999,
+      "unit": "dB"
+    },
+    {
+      "cell": "8760ad354ffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_water_fraction",
+      "source": "sentinel-1",
+      "value": 0.05803,
+      "unit": "fraction"
+    },
+    {
+      "cell": "8760ad354ffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_vh_backscatter_db",
+      "source": "sentinel-1",
+      "value": -13.06511,
+      "unit": "dB"
+    },
+    {
+      "cell": "8760ad305ffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_water_fraction",
+      "source": "sentinel-1",
+      "value": 0.00418,
+      "unit": "fraction"
+    },
+    {
+      "cell": "8760ad305ffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_vh_backscatter_db",
+      "source": "sentinel-1",
+      "value": -12.13814,
+      "unit": "dB"
+    },
+    {
+      "cell": "8760ad30dffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_water_fraction",
+      "source": "sentinel-1",
+      "value": 0.13398,
+      "unit": "fraction"
+    },
+    {
+      "cell": "8760ad30dffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_vh_backscatter_db",
+      "source": "sentinel-1",
+      "value": -13.94285,
+      "unit": "dB"
+    },
+    {
+      "cell": "8760ad355ffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_water_fraction",
+      "source": "sentinel-1",
+      "value": 0.18419,
+      "unit": "fraction"
+    },
+    {
+      "cell": "8760ad355ffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_vh_backscatter_db",
+      "source": "sentinel-1",
+      "value": -14.36443,
+      "unit": "dB"
+    },
+    {
+      "cell": "8760ad322ffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_water_fraction",
+      "source": "sentinel-1",
+      "value": 0.0041,
+      "unit": "fraction"
+    },
+    {
+      "cell": "8760ad322ffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_vh_backscatter_db",
+      "source": "sentinel-1",
+      "value": -11.8679,
+      "unit": "dB"
+    },
+    {
+      "cell": "8760ad32affffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_water_fraction",
+      "source": "sentinel-1",
+      "value": 0.00258,
+      "unit": "fraction"
+    },
+    {
+      "cell": "8760ad32affffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_vh_backscatter_db",
+      "source": "sentinel-1",
+      "value": -12.08993,
+      "unit": "dB"
+    },
+    {
+      "cell": "8760ad372ffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_water_fraction",
+      "source": "sentinel-1",
+      "value": 0.10664,
+      "unit": "fraction"
+    },
+    {
+      "cell": "8760ad372ffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_vh_backscatter_db",
+      "source": "sentinel-1",
+      "value": -13.6194,
+      "unit": "dB"
+    },
+    {
+      "cell": "8760ad335ffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_water_fraction",
+      "source": "sentinel-1",
+      "value": 0.0,
+      "unit": "fraction"
+    },
+    {
+      "cell": "8760ad335ffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_vh_backscatter_db",
+      "source": "sentinel-1",
+      "value": -11.56552,
+      "unit": "dB"
+    },
+    {
+      "cell": "8760ad342ffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_water_fraction",
+      "source": "sentinel-1",
+      "value": 0.15521,
+      "unit": "fraction"
+    },
+    {
+      "cell": "8760ad342ffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_vh_backscatter_db",
+      "source": "sentinel-1",
+      "value": -14.18684,
+      "unit": "dB"
+    },
+    {
+      "cell": "8760ad323ffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_water_fraction",
+      "source": "sentinel-1",
+      "value": 0.00161,
+      "unit": "fraction"
+    },
+    {
+      "cell": "8760ad323ffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_vh_backscatter_db",
+      "source": "sentinel-1",
+      "value": -12.05813,
+      "unit": "dB"
+    },
+    {
+      "cell": "8760ad32bffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_water_fraction",
+      "source": "sentinel-1",
+      "value": 0.00032,
+      "unit": "fraction"
+    },
+    {
+      "cell": "8760ad32bffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_vh_backscatter_db",
+      "source": "sentinel-1",
+      "value": -12.11268,
+      "unit": "dB"
+    },
+    {
+      "cell": "8760ad373ffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_water_fraction",
+      "source": "sentinel-1",
+      "value": 0.05672,
+      "unit": "fraction"
+    },
+    {
+      "cell": "8760ad373ffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_vh_backscatter_db",
+      "source": "sentinel-1",
+      "value": -13.01478,
+      "unit": "dB"
+    },
+    {
+      "cell": "8760ad32effffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_water_fraction",
+      "source": "sentinel-1",
+      "value": 0.00547,
+      "unit": "fraction"
+    },
+    {
+      "cell": "8760ad32effffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_vh_backscatter_db",
+      "source": "sentinel-1",
+      "value": -12.11606,
+      "unit": "dB"
+    },
+    {
+      "cell": "8760ad376ffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_water_fraction",
+      "source": "sentinel-1",
+      "value": 0.01643,
+      "unit": "fraction"
+    },
+    {
+      "cell": "8760ad376ffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_vh_backscatter_db",
+      "source": "sentinel-1",
+      "value": -12.54482,
+      "unit": "dB"
+    },
+    {
+      "cell": "8760ad346ffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_water_fraction",
+      "source": "sentinel-1",
+      "value": 0.01548,
+      "unit": "fraction"
+    },
+    {
+      "cell": "8760ad346ffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_vh_backscatter_db",
+      "source": "sentinel-1",
+      "value": -13.11982,
+      "unit": "dB"
+    },
+    {
+      "cell": "8760ad326ffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_water_fraction",
+      "source": "sentinel-1",
+      "value": 0.03621,
+      "unit": "fraction"
+    },
+    {
+      "cell": "8760ad326ffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_vh_backscatter_db",
+      "source": "sentinel-1",
+      "value": -12.55932,
+      "unit": "dB"
+    },
+    {
+      "cell": "8760ad320ffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_water_fraction",
+      "source": "sentinel-1",
+      "value": 0.01029,
+      "unit": "fraction"
+    },
+    {
+      "cell": "8760ad320ffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_vh_backscatter_db",
+      "source": "sentinel-1",
+      "value": -12.12848,
+      "unit": "dB"
+    },
+    {
+      "cell": "8760ad328ffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_water_fraction",
+      "source": "sentinel-1",
+      "value": 0.00032,
+      "unit": "fraction"
+    },
+    {
+      "cell": "8760ad328ffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_vh_backscatter_db",
+      "source": "sentinel-1",
+      "value": -12.01787,
+      "unit": "dB"
+    },
+    {
+      "cell": "8760ad370ffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_water_fraction",
+      "source": "sentinel-1",
+      "value": 0.19427,
+      "unit": "fraction"
+    },
+    {
+      "cell": "8760ad370ffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_vh_backscatter_db",
+      "source": "sentinel-1",
+      "value": -14.60495,
+      "unit": "dB"
+    },
+    {
+      "cell": "8760ad321ffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_water_fraction",
+      "source": "sentinel-1",
+      "value": 0.00129,
+      "unit": "fraction"
+    },
+    {
+      "cell": "8760ad321ffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_vh_backscatter_db",
+      "source": "sentinel-1",
+      "value": -12.29339,
+      "unit": "dB"
+    },
+    {
+      "cell": "8760ad329ffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_water_fraction",
+      "source": "sentinel-1",
+      "value": 0.0,
+      "unit": "fraction"
+    },
+    {
+      "cell": "8760ad329ffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_vh_backscatter_db",
+      "source": "sentinel-1",
+      "value": -12.0748,
+      "unit": "dB"
+    },
+    {
+      "cell": "8760ad371ffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_water_fraction",
+      "source": "sentinel-1",
+      "value": 0.19619,
+      "unit": "fraction"
+    },
+    {
+      "cell": "8760ad371ffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_vh_backscatter_db",
+      "source": "sentinel-1",
+      "value": -14.55939,
+      "unit": "dB"
+    },
+    {
+      "cell": "8760ad324ffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_water_fraction",
+      "source": "sentinel-1",
+      "value": 0.02734,
+      "unit": "fraction"
+    },
+    {
+      "cell": "8760ad324ffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_vh_backscatter_db",
+      "source": "sentinel-1",
+      "value": -12.53293,
+      "unit": "dB"
+    },
+    {
+      "cell": "8760ad32cffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_water_fraction",
+      "source": "sentinel-1",
+      "value": 0.01286,
+      "unit": "fraction"
+    },
+    {
+      "cell": "8760ad32cffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_vh_backscatter_db",
+      "source": "sentinel-1",
+      "value": -12.28349,
+      "unit": "dB"
+    },
+    {
+      "cell": "8760ad374ffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_water_fraction",
+      "source": "sentinel-1",
+      "value": 0.04414,
+      "unit": "fraction"
+    },
+    {
+      "cell": "8760ad374ffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_vh_backscatter_db",
+      "source": "sentinel-1",
+      "value": -13.17293,
+      "unit": "dB"
+    },
+    {
+      "cell": "8760ad344ffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_water_fraction",
+      "source": "sentinel-1",
+      "value": 0.21703,
+      "unit": "fraction"
+    },
+    {
+      "cell": "8760ad344ffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_vh_backscatter_db",
+      "source": "sentinel-1",
+      "value": -14.69548,
+      "unit": "dB"
+    },
+    {
+      "cell": "8760ad325ffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_water_fraction",
+      "source": "sentinel-1",
+      "value": 0.0074,
+      "unit": "fraction"
+    },
+    {
+      "cell": "8760ad325ffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_vh_backscatter_db",
+      "source": "sentinel-1",
+      "value": -12.46318,
+      "unit": "dB"
+    },
+    {
+      "cell": "8760ad32dffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_water_fraction",
+      "source": "sentinel-1",
+      "value": 0.00032,
+      "unit": "fraction"
+    },
+    {
+      "cell": "8760ad32dffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_vh_backscatter_db",
+      "source": "sentinel-1",
+      "value": -12.02058,
+      "unit": "dB"
+    },
+    {
+      "cell": "8760ad375ffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_water_fraction",
+      "source": "sentinel-1",
+      "value": 0.45035,
+      "unit": "fraction"
+    },
+    {
+      "cell": "8760ad375ffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_vh_backscatter_db",
+      "source": "sentinel-1",
+      "value": -16.67526,
+      "unit": "dB"
+    },
+    {
+      "cell": "8760adad2ffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_water_fraction",
+      "source": "sentinel-1",
+      "value": 0.0135,
+      "unit": "fraction"
+    },
+    {
+      "cell": "8760adad2ffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_vh_backscatter_db",
+      "source": "sentinel-1",
+      "value": -12.30055,
+      "unit": "dB"
+    },
+    {
+      "cell": "8760adadaffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_water_fraction",
+      "source": "sentinel-1",
+      "value": 0.0029,
+      "unit": "fraction"
+    },
+    {
+      "cell": "8760adadaffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_vh_backscatter_db",
+      "source": "sentinel-1",
+      "value": -12.32909,
+      "unit": "dB"
+    },
+    {
+      "cell": "8760ad362ffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_water_fraction",
+      "source": "sentinel-1",
+      "value": 0.37061,
+      "unit": "fraction"
+    },
+    {
+      "cell": "8760ad362ffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_vh_backscatter_db",
+      "source": "sentinel-1",
+      "value": -16.11102,
+      "unit": "dB"
+    },
+    {
+      "cell": "8760ada8bffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_water_fraction",
+      "source": "sentinel-1",
+      "value": 0.00915,
+      "unit": "fraction"
+    },
+    {
+      "cell": "8760ada8bffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_vh_backscatter_db",
+      "source": "sentinel-1",
+      "value": -12.05532,
+      "unit": "dB"
+    },
+    {
+      "cell": "8760adad3ffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_water_fraction",
+      "source": "sentinel-1",
+      "value": 0.00322,
+      "unit": "fraction"
+    },
+    {
+      "cell": "8760adad3ffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_vh_backscatter_db",
+      "source": "sentinel-1",
+      "value": -12.27913,
+      "unit": "dB"
+    },
+    {
+      "cell": "8760adadbffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_water_fraction",
+      "source": "sentinel-1",
+      "value": 0.40502,
+      "unit": "fraction"
+    },
+    {
+      "cell": "8760adadbffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_vh_backscatter_db",
+      "source": "sentinel-1",
+      "value": -16.20437,
+      "unit": "dB"
+    },
+    {
+      "cell": "8760adad6ffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_water_fraction",
+      "source": "sentinel-1",
+      "value": 0.01672,
+      "unit": "fraction"
+    },
+    {
+      "cell": "8760adad6ffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_vh_backscatter_db",
+      "source": "sentinel-1",
+      "value": -12.38607,
+      "unit": "dB"
+    },
+    {
+      "cell": "8760adadeffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_water_fraction",
+      "source": "sentinel-1",
+      "value": 0.00064,
+      "unit": "fraction"
+    },
+    {
+      "cell": "8760adadeffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_vh_backscatter_db",
+      "source": "sentinel-1",
+      "value": -12.1351,
+      "unit": "dB"
+    },
+    {
+      "cell": "8760ad366ffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_water_fraction",
+      "source": "sentinel-1",
+      "value": 0.84494,
+      "unit": "fraction"
+    },
+    {
+      "cell": "8760ad366ffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_vh_backscatter_db",
+      "source": "sentinel-1",
+      "value": -20.9306,
+      "unit": "dB"
+    },
+    {
+      "cell": "8760adad0ffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_water_fraction",
+      "source": "sentinel-1",
+      "value": 0.0103,
+      "unit": "fraction"
+    },
+    {
+      "cell": "8760adad0ffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_vh_backscatter_db",
+      "source": "sentinel-1",
+      "value": -12.12088,
+      "unit": "dB"
+    },
+    {
+      "cell": "8760adad8ffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_water_fraction",
+      "source": "sentinel-1",
+      "value": 0.10338,
+      "unit": "fraction"
+    },
+    {
+      "cell": "8760adad8ffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_vh_backscatter_db",
+      "source": "sentinel-1",
+      "value": -13.68725,
+      "unit": "dB"
+    },
+    {
+      "cell": "8760ad360ffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_water_fraction",
+      "source": "sentinel-1",
+      "value": 0.36513,
+      "unit": "fraction"
+    },
+    {
+      "cell": "8760ad360ffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_vh_backscatter_db",
+      "source": "sentinel-1",
+      "value": -15.91599,
+      "unit": "dB"
+    },
+    {
+      "cell": "8760ada89ffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_water_fraction",
+      "source": "sentinel-1",
+      "value": 0.01219,
+      "unit": "fraction"
+    },
+    {
+      "cell": "8760ada89ffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_vh_backscatter_db",
+      "source": "sentinel-1",
+      "value": -12.3432,
+      "unit": "dB"
+    },
+    {
+      "cell": "8760adad1ffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_water_fraction",
+      "source": "sentinel-1",
+      "value": 0.00386,
+      "unit": "fraction"
+    },
+    {
+      "cell": "8760adad1ffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_vh_backscatter_db",
+      "source": "sentinel-1",
+      "value": -12.24302,
+      "unit": "dB"
+    },
+    {
+      "cell": "8760adad9ffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_water_fraction",
+      "source": "sentinel-1",
+      "value": 0.48116,
+      "unit": "fraction"
+    },
+    {
+      "cell": "8760adad9ffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_vh_backscatter_db",
+      "source": "sentinel-1",
+      "value": -17.24264,
+      "unit": "dB"
+    },
+    {
+      "cell": "8760adad4ffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_water_fraction",
+      "source": "sentinel-1",
+      "value": 0.00515,
+      "unit": "fraction"
+    },
+    {
+      "cell": "8760adad4ffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_vh_backscatter_db",
+      "source": "sentinel-1",
+      "value": -12.25074,
+      "unit": "dB"
+    },
+    {
+      "cell": "8760adadcffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_water_fraction",
+      "source": "sentinel-1",
+      "value": 0.00064,
+      "unit": "fraction"
+    },
+    {
+      "cell": "8760adadcffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_vh_backscatter_db",
+      "source": "sentinel-1",
+      "value": -12.23065,
+      "unit": "dB"
+    },
+    {
+      "cell": "8760ad364ffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_water_fraction",
+      "source": "sentinel-1",
+      "value": 0.34944,
+      "unit": "fraction"
+    },
+    {
+      "cell": "8760ad364ffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_vh_backscatter_db",
+      "source": "sentinel-1",
+      "value": -15.71417,
+      "unit": "dB"
+    },
+    {
+      "cell": "8760adad5ffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_water_fraction",
+      "source": "sentinel-1",
+      "value": 0.00161,
+      "unit": "fraction"
+    },
+    {
+      "cell": "8760adad5ffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_vh_backscatter_db",
+      "source": "sentinel-1",
+      "value": -12.10327,
+      "unit": "dB"
+    },
+    {
+      "cell": "8760adaddffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_water_fraction",
+      "source": "sentinel-1",
+      "value": 0.3096,
+      "unit": "fraction"
+    },
+    {
+      "cell": "8760adaddffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_vh_backscatter_db",
+      "source": "sentinel-1",
+      "value": -15.43236,
+      "unit": "dB"
+    },
+    {
+      "cell": "8760adaf2ffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_water_fraction",
+      "source": "sentinel-1",
+      "value": 0.00199,
+      "unit": "fraction"
+    },
+    {
+      "cell": "8760adaf2ffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_vh_backscatter_db",
+      "source": "sentinel-1",
+      "value": -12.2545,
+      "unit": "dB"
+    },
+    {
+      "cell": "8760ada8dffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_water_fraction",
+      "source": "sentinel-1",
+      "value": 0.0,
+      "unit": "fraction"
+    },
+    {
+      "cell": "8760ada8dffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_vh_backscatter_db",
+      "source": "sentinel-1",
+      "value": -12.09637,
+      "unit": "dB"
+    },
+    {
+      "cell": "8760adac2ffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_water_fraction",
+      "source": "sentinel-1",
+      "value": 0.00064,
+      "unit": "fraction"
+    },
+    {
+      "cell": "8760adac2ffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_vh_backscatter_db",
+      "source": "sentinel-1",
+      "value": -12.29051,
+      "unit": "dB"
+    },
+    {
+      "cell": "8760adacaffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_water_fraction",
+      "source": "sentinel-1",
+      "value": 0.50999,
+      "unit": "fraction"
+    },
+    {
+      "cell": "8760adacaffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_vh_backscatter_db",
+      "source": "sentinel-1",
+      "value": -17.5378,
+      "unit": "dB"
+    },
+    {
+      "cell": "8760adaf3ffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_water_fraction",
+      "source": "sentinel-1",
+      "value": 0.00217,
+      "unit": "fraction"
+    },
+    {
+      "cell": "8760adaf3ffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_vh_backscatter_db",
+      "source": "sentinel-1",
+      "value": -12.16854,
+      "unit": "dB"
+    },
+    {
+      "cell": "8760adac3ffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_water_fraction",
+      "source": "sentinel-1",
+      "value": 0.19283,
+      "unit": "fraction"
+    },
+    {
+      "cell": "8760adac3ffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_vh_backscatter_db",
+      "source": "sentinel-1",
+      "value": -14.58839,
+      "unit": "dB"
+    },
+    {
+      "cell": "8760adacbffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_water_fraction",
+      "source": "sentinel-1",
+      "value": 0.90805,
+      "unit": "fraction"
+    },
+    {
+      "cell": "8760adacbffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_vh_backscatter_db",
+      "source": "sentinel-1",
+      "value": -21.13212,
+      "unit": "dB"
+    },
+    {
+      "cell": "8760adac6ffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_water_fraction",
+      "source": "sentinel-1",
+      "value": 0.0025,
+      "unit": "fraction"
+    },
+    {
+      "cell": "8760adac6ffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_vh_backscatter_db",
+      "source": "sentinel-1",
+      "value": -12.53765,
+      "unit": "dB"
+    },
+    {
+      "cell": "8760adaceffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_water_fraction",
+      "source": "sentinel-1",
+      "value": 0.38194,
+      "unit": "fraction"
+    },
+    {
+      "cell": "8760adaceffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_vh_backscatter_db",
+      "source": "sentinel-1",
+      "value": -16.44007,
+      "unit": "dB"
+    },
+    {
+      "cell": "8760adaf6ffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_water_fraction",
+      "source": "sentinel-1",
+      "value": 0.0,
+      "unit": "fraction"
+    },
+    {
+      "cell": "8760adaf6ffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_vh_backscatter_db",
+      "source": "sentinel-1",
+      "value": -12.36752,
+      "unit": "dB"
+    },
+    {
+      "cell": "8760adaf0ffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_water_fraction",
+      "source": "sentinel-1",
+      "value": 0.0,
+      "unit": "fraction"
+    },
+    {
+      "cell": "8760adaf0ffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_vh_backscatter_db",
+      "source": "sentinel-1",
+      "value": -12.41759,
+      "unit": "dB"
+    },
+    {
+      "cell": "8760adac0ffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_water_fraction",
+      "source": "sentinel-1",
+      "value": 0.08128,
+      "unit": "fraction"
+    },
+    {
+      "cell": "8760adac0ffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_vh_backscatter_db",
+      "source": "sentinel-1",
+      "value": -13.74154,
+      "unit": "dB"
+    },
+    {
+      "cell": "8760adac8ffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_water_fraction",
+      "source": "sentinel-1",
+      "value": 0.39456,
+      "unit": "fraction"
+    },
+    {
+      "cell": "8760adac8ffffff",
+      "timestamp": "2024-08-23T00:56:29.552743+00:00",
+      "variable": "sar_vh_backscatter_db",
+      "source": "sentinel-1",
+      "value": -16.07389,
+      "unit": "dB"
+    }
+  ]
+}

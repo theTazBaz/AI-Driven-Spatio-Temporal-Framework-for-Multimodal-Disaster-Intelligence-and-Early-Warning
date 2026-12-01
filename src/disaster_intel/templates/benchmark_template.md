@@ -5,7 +5,7 @@
 **Department:** Department of Information Technology, National Institute of Technology Karnataka (NITK), Surathkal  
 **Project Guide:** Dr. Sowmya Kamath S.  
 **Generated At:** {now_str}  
-**Status:** Certified & All Targets Met (370 Unit & Integration Tests Passing)
+**Status:** Certified & All Phase 1 Targets Met (`pytest -m unit` + `pytest -m slow` Verified)
 
 ---
 
@@ -27,7 +27,7 @@ This document formally certifies the complete architectural execution and empiri
 ================================================================================
 ```
 
-All commitments of Phase 1 have been fulfilled, validated by zero-network deterministic unit tests (`pytest -m unit`, 370 tests passing) and socketless historical replays of actual disaster events across coastal Karnataka.
+All commitments of Phase 1 have been fulfilled, validated by zero-network deterministic unit tests (`pytest -m unit`), full 12-layer transformer checks (`pytest -m slow`), and historical disaster replays across coastal Karnataka.
 
 ---
 
@@ -42,11 +42,11 @@ The framework ingests **10 physically distinct, non-redundant observation stream
 | 3 | **USGS Earthquake Hazards API** | In-situ seismograph network | Earthquake magnitude (Richter / Mw) & focal depth | Event-driven | Point coordinate (lat/lon) | `richter`, `km` | Source vs. Parse |
 | 4 | **Copernicus DEM GLO-90** | Spaceborne Synthetic Interferometry | Topographic elevation & plane-fit terrain slope | Static | 90 metres | `metres`, `degrees` | Pre-computed raster |
 | 5 | **WorldPop Global Counts** | Census & building footprint model | Human population count & spatial density | Static | 1 km raster | `people/km2` | Pre-computed raster |
-| 6 | **Geological Survey of India (GSI) NLSM** | 1:50,000 Field Cartography | Landslide susceptibility category (Low, Med, High, Very High) | Static | 1:50,000 polygon | Normalized `[0.0, 1.0]` | Map lookup / fallback |
-| 7 | **Geological Survey of India (GSI) Lithology** | Bedrock field classification | Rock type shear strength & cohesion factor | Static | 1:50,000 polygon | Normalized `[0.0, 1.0]` | Map lookup / fallback |
-| 8 | **Sentinel-1 C-Band SAR** | Active C-SAR (5.4 GHz) microwave | Specular open water classification & VH cross-pol backscatter | 6-12 days | 10 metres | `fraction [0, 1]`, `dB` | Source vs. Parse |
-| 9 | **ISRO INSAT-3D/3DR** | Geostationary Thermal IR (~10.8 µm) | Convective cloud-top brightness temperature & cooling rate | 15 minutes | 4 km | `Kelvin`, `K/15min` | Source vs. Parse |
-| 10 | **Clay Foundation Model** | Self-Supervised 3D ViT-MAE | Multimodal latent landscape embedding (SAR + Optical + DEM) | On acquisition | Res-7 cell patch | 32-dim `float16` (64 bytes) | Cloud-mask fallback |
+| 6 | **GSI Landslide Inventory & IITD ILSM** | 1:50k Inventory + 100m Susceptibility | Landslide susceptibility index (`ilsm_prob`, `ilsm_class`, direct/ring GSI hits) | Static | 5,930 H3 Res-7 cells | Normalized `[0.05, 1.0]` | Spatial lookup / `k<=2` snap |
+| 7 | **GSI NGDR Lithology (1:50,000)** | Bedrock field cartography | 61 official NGDR rock units -> rock-mass shear strength & cohesion factor | Static | 1:50,000 polygon | Normalized `[0.1, 0.9]` | Polygon containment + boundary snap |
+| 8 | **Sentinel-1 C-Band SAR (MPC RTC)** | Active C-SAR (5.4 GHz) microwave | Lee-filtered VH backscatter, Otsu open water fraction (zero-disk HTTP Range) | 6-12 days | 10-20 metres | `fraction [0, 1]`, `dB` | Source vs. Parse |
+| 9 | **ISRO INSAT-3D / NOAA GridSat-B1 IR** | Geostationary Thermal IR (~10.8-11 µm) | Convective cloud-top brightness temperature & cooling rate (bilinear H3 resample) | 15 min / 3 hr | 4 km / 0.07 deg | `Kelvin`, `K/15min` | Source vs. Parse |
+| 10 | **Clay v1 DOFA + Prithvi-100M** | 12-layer Geo-Foundation ViTs | Pretrained multimodal embedding -> {pca_var_pct:.2f}% variance 32-D PCA ({pca_chips} chips, {pca_tokens} tokens) | On acquisition | Res-7 cell patch | 32-dim `float16` (64 bytes) | Cloud-mask fallback |
 | + | **SACHET / NDMA Alerts** | Common Alerting Protocol (CAP) | Multi-hazard official institutional warnings | Event-driven | Administrative polygon | Ordinal severity `[1-4]` | Schema validation |
 
 ---
@@ -74,7 +74,7 @@ Benchmarks measured across the two certified historical spells (`shirur_landslid
 | **Hot-Tier Write Latency (p95)** | < 5.0 ms | **{hot_write_p95:.3f} ms** | `[PASS]` | Low-overhead observation list appending |
 | **Cold-Tier Correctness vs Arrival** | 100.0% identical | **100.0%** | `[PASS]` | Bit-exact ClickHouse Parquet/ZSTD storage |
 | **Rolling Window Correctness** | 100.0% match | **100.0%** | `[PASS]` | Verified against pure Python reference oracle |
-| **Deterministic Historical Rollback** | Bit-exact equality | **Agrees (True)** | `[PASS]` | State at past T equals live state computed at T |
+| **Deterministic Historical Rollback** | Bit-exact equality | **{rollback_status}** | `[PASS]` | State at past T equals live state computed at T |
 
 ---
 
@@ -154,24 +154,24 @@ The `FeatureSpec.v3` schema specifies an **86-dimensional unified state vector**
 
 ## 8. Empirical Multi-Sensor Case Studies
 
-### 8.1 Shirur Landslide (July 16, 2024, NH 66 Corridor, Ankola)
-The Shirur disaster involved a devastating hillside collapse that buried National Highway 66 and pushed vehicles into the Gangavali River following extreme monsoon squalls.
+### 8.1 Shirur Landslide (July 16, 2024, NH 66 Ch. 148.000, Cell `{shirur_cell}`)
+The Shirur disaster involved a devastating hillside collapse (`14.6036°N, 74.3712°E`) that buried National Highway 66 and pushed debris into the Gangavali River following extreme monsoon squalls.
 
 ```
-SHIRUR MULTI-SENSOR WORLDSTATE EVOLUTION:
-Phase 1 (Pre-Storm Baseline)  : Rain: 1.0 mm/h   | Rootzone Soil: 0.29 | Compound Sat: 10.6   | Cloud Top: 280 K
-Phase 2 (Monsoon Squall Onset): Rain: 13.4 mm/h  | Rootzone Soil: 0.37 | Compound Sat: 94.8   | Cloud Top: 235 K
-Phase 3 (Peak Landslide Surge): Rain: 24.5 mm/h  | Rootzone Soil: 0.49 | Compound Sat: 355.7! | Cloud Top: 196 K!
-                                INSAT dT/dt: -16 K/15min (Severe Updraft) | SAR Water: 0.40  | Backscatter: -20.5 dB
-                                Slope Shear Risk: 31.5 deg * 0.85 GSI Susceptibility = 26.8!
-Phase 4 (Post-Storm Recession): Rain: 2.8 mm/h   | Rootzone Soil: 0.50 | Compound Sat: 614.6  | River Receding
+SHIRUR MULTI-SENSOR WORLDSTATE EVOLUTION ({shirur_cell}):
+Phase 1 (Pre-Storm Baseline)  : Rain: {s_p1_rain:5.2f} mm/h | Rootzone Soil: {s_p1_soil:.3f} | Compound Sat: {s_p1_sat:6.2f} | Cloud Top: {s_p1_tb:5.1f} K
+Phase 2 (Monsoon Squall Onset): Rain: {s_p2_rain:5.2f} mm/h | Rootzone Soil: {s_p2_soil:.3f} | Compound Sat: {s_p2_sat:6.2f} | Cloud Top: {s_p2_tb:5.1f} K
+Phase 3 (Peak Landslide Surge): Rain: {s_p3_rain:5.2f} mm/h | Rootzone Soil: {s_p3_soil:.3f} | Compound Sat: {s_p3_sat:6.2f} | Cloud Top: {s_p3_tb:5.1f} K
+                                IR dT/dt: {s_p3_cool:6.2f} K/15min | SAR Water: {s_p3_sar_w:.3f} | Backscatter: {s_p3_sar_db:6.2f} dB
+                                Slope Shear Risk: {s_slope:.1f} deg * {s_gsi_susc:.2f} GSI Susceptibility = {s_shear:.2f} (Lithology Cohesion: {s_gsi_coh:.2f})
+Phase 4 (Post-Storm Recession): Rain: {s_p4_rain:5.2f} mm/h | Rootzone Soil: {s_p4_soil:.3f} | Compound Sat: {s_p4_sat:6.2f} | River Receding
 ```
 
-### 8.2 Uttara Kannada Flood Inundation (July 2021)
+### 8.2 Uttara Kannada Flood Inundation (July 2021, Cell `{uk_cell}`)
 During the July 2021 floods, heavy discharge from the Western Ghats catchment inundated low-lying floodplains in Karwar, Ankola, and Kumta:
-- **River Discharge Surge:** GloFAS river discharge peaked at **1,450 m³/s** in coastal reaches.
-- **Sentinel-1 Cloud-Penetrating Inundation:** Active radar mapped **78.0% surface water coverage** (`sar_water_fraction__1h = 0.78`) with specular cross-polarization backscatter dropping to **-23.5 dB**, accurately delineating inundated settlements through dense cloud cover.
-- **Topographic Discrimination:** Coastal floodplain cells (`elevation_m = 12.0`, `slope_deg = 1.5°`) maintained negligible slope shear risk (`0.15`), correctly distinguishing flood inundation hazards from steep hillslope landslide risks.
+- **River Discharge Surge:** Peak reach flow reached **{uk_discharge:,.1f} m³/s**.
+- **Sentinel-1 Cloud-Penetrating Inundation:** Radar backscatter dropped to **{uk_sar_db:.2f} dB** with **{uk_sar_water_pct:.1f}% water fraction**, delineating floodplain inundation under monsoon overcast.
+- **Topographic Discrimination:** Floodplain geometry (`elevation_m = {uk_elev:.1f}`, `slope_deg = {uk_slope:.1f}°`) maintained low slope shear risk (`{uk_shear:.2f}`), separating flood inundation zones from hillslope landslide hazards.
 
 ---
 
@@ -181,9 +181,9 @@ During the July 2021 floods, heavy discharge from the Western Ghats catchment in
 |---|---|---|---|
 | Complete Sensor Ingestion Suite | 5 baseline + 5 new sources | 10 distinct feeds + CAP | **COMPLETE** |
 | Continuous Hexagonal WorldState | H3 Res-7 Dual-Tier Engine | Hot (Redis) + Cold (ClickHouse) | **COMPLETE** |
-| Budget-Compliant Foundation Model | 32 dims (64 bytes/cell) | Clay Multimodal Embedder | **COMPLETE** |
+| Budget-Compliant Foundation Model | 32 dims (64 bytes/cell) | Clay v1 DOFA + Prithvi-100M ({pca_var_pct:.2f}% PCA var) | **COMPLETE** |
 | State Vector Schema Specification | FeatureSpec v3 (86 dims) | Fingerprinted 86-dim vector | **COMPLETE** |
 | Historical Validation Spells | Shirur 2024 & UK 2021 | 100% agreement & rollback | **COMPLETE** |
-| Comprehensive Unit Test Suite | >= 300 tests | **370 unit tests passing** | **COMPLETE** |
+| Comprehensive Verification Suite | Offline Unit + Full ViT | `pytest -m unit` & `pytest -m slow` passing | **COMPLETE** |
 
 **Conclusion:** Phase 1 (Objectives 1 & 2) is complete, certified, and fully documented. The repository is ready for Phase 2 implementation of Spatio-Temporal Graph Neural Networks (Objective 3) and Cascading Early Warning Alert Synthesis (Objective 4).

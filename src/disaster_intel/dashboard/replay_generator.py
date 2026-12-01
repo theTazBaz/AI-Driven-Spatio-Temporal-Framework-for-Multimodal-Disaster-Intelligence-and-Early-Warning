@@ -54,14 +54,14 @@ EVENTS: list[EventConfig] = [
         name="2024 Shirur NH-66 Hill Collapse",
         district="Uttara Kannada (Ankola Taluk)",
         hazard_type="landslide",
-        focal_lat=14.98,
-        focal_lon=74.30,
+        focal_lat=14.6036,
+        focal_lon=74.3712,
         start_date="2024-07-08",
         end_date="2024-07-20",
         payload_file=PROJECT_ROOT / "data" / "historical" / "shirur_2024_payload.json",
         description=(
-            "Catastrophic slope shear failure along NH-66 corridor following 72h continuous "
-            "monsoon deluge exceeding 450mm cumulative precipitation."
+            "Catastrophic slope shear failure along NH-66 corridor (Chainage 148.000) "
+            "following continuous monsoon deluge along Gangavali valley."
         ),
     ),
     EventConfig(
