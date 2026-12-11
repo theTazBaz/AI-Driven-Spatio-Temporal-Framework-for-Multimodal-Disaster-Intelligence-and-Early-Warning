@@ -208,8 +208,12 @@ class GridNodeDiscretizer:
 class PolygonDiscretizer:
     """Discretizes regional warning polygons (NDMA SACHET CAP alerts) into H3 cells."""
 
-    def __init__(self, grid: CoastalGrid | None = None) -> None:
+    def __init__(self, grid: CoastalGrid | None = None, *, clip_to_grid: bool = False) -> None:
         self.grid = grid or CoastalGrid(use_cache=True)
+        self.clip_to_grid = clip_to_grid
+        lats = [self.grid.cell_to_latlng(c)[0] for c in self.grid.cells]
+        lons = [self.grid.cell_to_latlng(c)[1] for c in self.grid.cells]
+        self._grid_bounds = (min(lats), max(lats), min(lons), max(lons))
 
     def discretize(self, reading: RawReading) -> list[Observation]:
         """Fill a polygon geometry with H3 cells and create Observations."""
@@ -221,10 +225,20 @@ class PolygonDiscretizer:
         min_lat, max_lat = min(lats), max(lats)
         min_lon, max_lon = min(lons), max(lons)
 
+        g_min_lat, g_max_lat, g_min_lon, g_max_lon = self._grid_bounds
+        overlaps_grid = not (
+            max_lat < g_min_lat
+            or min_lat > g_max_lat
+            or max_lon < g_min_lon
+            or min_lon > g_max_lon
+        )
+        if self.clip_to_grid and not overlaps_grid:
+            return []
+
         # For subcontinental/oceanic polygons (>10 deg), evaluate directly against grid cells
         # to prevent h3.polygon_to_cells from generating tens of millions of out-of-bounds cells.
         if (max_lat - min_lat) > 10.0 or (max_lon - min_lon) > 10.0:
-            if max_lat < 11.9 or min_lat > 15.5 or max_lon < 74.0 or min_lon > 76.0:
+            if not overlaps_grid:
                 return []
             matched = []
             for c in self.grid.cells:
@@ -242,7 +256,10 @@ class PolygonDiscretizer:
 
         # Filter to cells inside our study grid
         region_cells = [c for c in cells if c in self.grid]
-        target_cells = region_cells if region_cells else list(cells)
+        if self.clip_to_grid:
+            target_cells = region_cells
+        else:
+            target_cells = region_cells if region_cells else list(cells)
 
         return [Observation.from_reading(reading, c) for c in sorted(target_cells)]
 
@@ -254,12 +271,16 @@ class SpatialDiscretizer:
         self,
         grid: CoastalGrid | None = None,
         fan_out: FanOutTable | None = None,
+        *,
+        clip_polygons_to_grid: bool = False,
     ) -> None:
         self.grid = grid or CoastalGrid(use_cache=True)
         self.fan_out = fan_out or FanOutTable.from_grid(grid=self.grid, resolution_deg=0.1)
         self.point_discretizer = PointDiscretizer(grid=self.grid)
         self.grid_node_discretizer = GridNodeDiscretizer(grid=self.grid, fan_out=self.fan_out)
-        self.polygon_discretizer = PolygonDiscretizer(grid=self.grid)
+        self.polygon_discretizer = PolygonDiscretizer(
+            grid=self.grid, clip_to_grid=clip_polygons_to_grid
+        )
 
     def discretize(self, reading: RawReading) -> list[Observation]:
         """Dispatch discretization based on reading geometry kind."""

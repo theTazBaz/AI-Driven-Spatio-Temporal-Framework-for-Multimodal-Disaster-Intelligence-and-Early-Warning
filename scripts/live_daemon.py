@@ -347,7 +347,7 @@ def main() -> None:
     print("=" * 78)
 
     grid = CoastalGrid(use_cache=True)
-    discretizer = SpatialDiscretizer(grid=grid)
+    discretizer = SpatialDiscretizer(grid=grid, clip_polygons_to_grid=True)
     clock = SystemClock()
 
     weather_adapter = OpenMeteoAdapter(clock=clock)

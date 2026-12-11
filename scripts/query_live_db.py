@@ -64,7 +64,7 @@ def main() -> None:
     t0 = time.perf_counter()
     grid = CoastalGrid(use_cache=True)
     layers = StaticLayers.load()
-    disc = SpatialDiscretizer(grid=grid)
+    disc = SpatialDiscretizer(grid=grid, clip_polygons_to_grid=True)
     print(f"  ✓ Spatial Grid Loaded       : {len(grid.cells):,} H3 Res-7 cells (~5.16 km² each)")
     print("  ✓ Static Geomorphology      : Copernicus GLO-30 DEM + GSI NLSM Susceptibility")
     print(f"  ✓ Initialization Latency    : {(time.perf_counter() - t0)*1000:.2f} ms")

@@ -92,7 +92,7 @@ def get_gt_catalog() -> GroundTruthCatalog:
 def get_discretizer() -> SpatialDiscretizer:
     global discretizer_instance
     if discretizer_instance is None:
-        discretizer_instance = SpatialDiscretizer(grid=get_grid())
+        discretizer_instance = SpatialDiscretizer(grid=get_grid(), clip_polygons_to_grid=True)
     return discretizer_instance
 
 
@@ -626,26 +626,15 @@ def get_live_radar(refresh: bool = False) -> dict[str, Any]:
     s1_orbits: list[str] = []
     s1_latest: dict[str, Any] = {}
     try:
-        try:
-            s1_meta, s1_readings = sentinel1_adapter.fetch_and_ingest_mpc_scene(
-                bbox=(74.25, 14.48, 74.50, 14.72),
-                start_dt=now_utc - timedelta(days=30),
-                end_dt=now_utc,
-                overview_level=2,
-                step=4,
-                apply_lee_filter=True,
-                adaptive_otsu=True,
-            )
-        except Exception:
-            s1_meta, s1_readings = sentinel1_adapter.fetch_and_ingest_mpc_scene(
-                bbox=(74.0, 11.9, 76.0, 15.5),
-                start_dt=now_utc - timedelta(days=30),
-                end_dt=now_utc,
-                overview_level=2,
-                step=4,
-                apply_lee_filter=True,
-                adaptive_otsu=True,
-            )
+        s1_meta, s1_readings = sentinel1_adapter.fetch_and_ingest_mpc_scene(
+            bbox=(74.0, 11.9, 76.0, 15.5),
+            start_dt=now_utc - timedelta(days=30),
+            end_dt=now_utc,
+            overview_level=2,
+            step=4,
+            apply_lee_filter=True,
+            adaptive_otsu=True,
+        )
         raw_readings.extend(s1_readings)
         scene_id = str(s1_meta.get("scene_id", "Sentinel-1 RTC"))
         s1_orbits = [scene_id[:36]]
