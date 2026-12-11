@@ -1401,7 +1401,7 @@
     // ====================================================================
     async function refreshLiveRadar() {
       const ticker = document.getElementById('ticker-content');
-      ticker.innerHTML = '<div style="color: var(--accent-cyan);">Polling Open-Meteo, GloFAS, GDACS, USGS, Sentinel-1 APIs...</div>';
+      ticker.innerHTML = '<div style="color: var(--accent-cyan);">Polling Open-Meteo, GloFAS, GDACS, USGS, Sentinel-1 MPC & Himawari/INSAT IR...</div>';
 
       try {
         const resp = await fetch('/api/live?refresh=true');
@@ -1409,7 +1409,7 @@
         liveData = await resp.json();
 
         let html = `<div style="font-size: 11px; color: var(--text-muted); margin-bottom: 6px;">
-          Ingested <strong>${liveData.readings_count}</strong> readings across 5 sensors in <strong>${liveData.ingest_time_ms}ms</strong>
+          Ingested <strong>${liveData.readings_count}</strong> readings across 6 sensor networks in <strong>${liveData.ingest_time_ms}ms</strong>
         </div>`;
 
         for (const adv of liveData.advisories) {

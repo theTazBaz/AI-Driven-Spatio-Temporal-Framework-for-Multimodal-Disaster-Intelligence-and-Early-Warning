@@ -158,7 +158,25 @@ def test_api_live(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(f"{prefix}.GDACSAdapter.fetch_live_alerts", MagicMock(return_value=[]))
     monkeypatch.setattr(f"{prefix}.USGSAdapter.fetch_events", MagicMock(return_value=[]))
     monkeypatch.setattr(
+        f"{prefix}.Sentinel1Adapter.fetch_and_ingest_mpc_scene",
+        MagicMock(return_value=({"scene_id": "S1A_MOCK"}, [])),
+    )
+    monkeypatch.setattr(
         f"{prefix}.Sentinel1Adapter.query_cdse_catalog", MagicMock(return_value=[])
+    )
+    monkeypatch.setattr(
+        f"{prefix}.INSATAdapter.fetch_live_ir",
+        MagicMock(
+            return_value=(
+                {
+                    "provider": "Himawari-9 B13",
+                    "latest_scan_utc": "2026-12-11T13:50:00+00:00",
+                    "lag_minutes": 10.0,
+                    "scans": [{"min_tb_k": 244.0, "min_cooling_k_15min": -1.5}],
+                },
+                [],
+            )
+        ),
     )
 
     data = get_live_radar(refresh=True)
@@ -168,6 +186,8 @@ def test_api_live(monkeypatch: pytest.MonkeyPatch) -> None:
     assert "advisories" in data
     assert len(data["advisories"]) > 0
     assert "sensor_health" in data
+    assert "geostationary_ir" in data["sensor_health"]
+    assert "sentinel1_mpc" in data["sensor_health"]
     for cell in data["top_cells"]:
         assert "cell_id" in cell
         assert "slope_shear_risk" in cell

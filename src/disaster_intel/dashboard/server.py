@@ -13,7 +13,7 @@ from __future__ import annotations
 import json
 import math
 import time
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Mapping
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -25,11 +25,13 @@ from fastapi.responses import HTMLResponse
 
 from disaster_intel.adapters.gdacs import GDACSAdapter
 from disaster_intel.adapters.glofas import GloFASAdapter
+from disaster_intel.adapters.insat import INSATAdapter
 from disaster_intel.adapters.open_meteo import OpenMeteoAdapter
 from disaster_intel.adapters.sentinel1 import Sentinel1Adapter
 from disaster_intel.adapters.usgs import USGSAdapter
 from disaster_intel.clock import SystemClock
 from disaster_intel.discretizers import SpatialDiscretizer
+from disaster_intel.evaluation import DefaultImageryLookup
 from disaster_intel.grid import CoastalGrid
 from disaster_intel.ground_truth.catalog import GroundTruthCatalog
 from disaster_intel.models import Observation, RawReading
@@ -48,6 +50,7 @@ grid_instance: CoastalGrid | None = None
 layers_instance: StaticLayers | None = None
 gt_catalog_instance: GroundTruthCatalog | None = None
 discretizer_instance: SpatialDiscretizer | None = None
+imagery_instance: DefaultImageryLookup | None = None
 v3_spec: FeatureSpec = FeatureSpec.v3()
 v1_spec: FeatureSpec = FeatureSpec.v1()
 
@@ -91,6 +94,13 @@ def get_discretizer() -> SpatialDiscretizer:
     if discretizer_instance is None:
         discretizer_instance = SpatialDiscretizer(grid=get_grid())
     return discretizer_instance
+
+
+def get_imagery() -> DefaultImageryLookup:
+    global imagery_instance
+    if imagery_instance is None:
+        imagery_instance = DefaultImageryLookup()
+    return imagery_instance
 
 
 def load_cached_replays() -> None:
@@ -408,7 +418,34 @@ def inspect_cell(cell_id: str) -> dict[str, Any]:
         in gt_catalog.get_event("uttara_kannada_2021").positive_cells,
     }
 
-    # Generate complete 86-D WorldState vector representation
+    # Assemble live 86-D WorldState vector (using real Redis hot tier if active + real Clay PCA)
+    clock = SystemClock()
+    imagery = get_imagery()
+    img_features = imagery.get_features(cell_id, clock.now())
+    live_mapping: Mapping[str, float] | dict[str, float] = {}
+    for prefix in ("dashboard_live:", "live:", "disaster_intel:"):
+        try:
+            hot = HotStore.connect(host="127.0.0.1", port=6379, clock=clock, prefix=prefix)
+            ping_fn = getattr(hot.client, "ping", None)
+            if callable(ping_fn):
+                ping_fn()
+            assembler = StateAssembler(
+                layers, hot=hot, imagery=imagery, spec=v3_spec, clock=clock
+            )
+            candidate = assembler.get_state(cell_id, tier="hot").as_mapping(v3_spec)
+            if any(
+                k not in img_features
+                and k not in ("elevation_m", "slope_deg", "population_density_km2",
+                              "gsi_susceptibility_index", "gsi_lithology_cohesion",
+                              "slope_shear_risk")
+                and not math.isnan(v)
+                for k, v in candidate.items()
+            ):
+                live_mapping = dict(candidate)
+                break
+        except Exception:
+            continue
+
     vector_items: list[dict[str, Any]] = []
     for name in v3_spec.names:
         definition = v3_spec.definitions.get(name, "")
@@ -434,14 +471,16 @@ def inspect_cell(cell_id: str) -> dict[str, Any]:
             val = round(slope * gsi_idx, 3)
             category = "derived"
         elif name == "compound_saturation":
-            # Baseline or live calculation
-            val = 0.0
+            cs_live = live_mapping.get("compound_saturation", float("nan"))
+            val = round(float(cs_live), 3) if not math.isnan(cs_live) else None
             category = "derived"
-        elif "embedding_" in name:
-            val = round(math.sin(hash(cell_id + name) % 1000 / 100.0) * 0.5, 4)
+        elif name.startswith("embedding_"):
+            emb_v = img_features.get(name, float("nan"))
+            val = round(float(emb_v), 5) if not math.isnan(emb_v) else None
             category = "satellite_foundation"
         else:
-            val = None
+            dyn_v = live_mapping.get(name, float("nan"))
+            val = round(float(dyn_v), 4) if not math.isnan(dyn_v) else None
             category = "dynamic"
 
         vector_items.append(
@@ -519,17 +558,21 @@ def get_live_radar(refresh: bool = False) -> dict[str, Any]:
     gdacs_adapter = GDACSAdapter(grid=grid, clock=clock)
     usgs_adapter = USGSAdapter(clock=clock)
     sentinel1_adapter = Sentinel1Adapter(grid=grid, clock=clock)
+    insat_adapter = INSATAdapter(grid=grid, clock=clock)
 
     raw_readings: list[RawReading] = []
     advisories: list[dict[str, Any]] = []
+    sensor_health: dict[str, str] = {}
 
-    # 1. Weather (sample top 4 focal nodes)
+    # 1. Weather (sample top 4 focal nodes, past_days=3 for 72h antecedent compound_saturation)
     sample_nodes = [(14.6036, 74.3712), (12.42, 75.74), (13.34, 74.74), (14.80, 74.13)]
     try:
-        w_readings = weather_adapter.fetch_grid_nodes(coords=sample_nodes, past_days=1)
+        w_readings = weather_adapter.fetch_grid_nodes(coords=sample_nodes, past_days=3)
         raw_readings.extend(w_readings)
+        sensor_health["open_meteo"] = f"CONNECTED ({len(w_readings)} readings)"
     except Exception as e:
         print(f"[Live] Weather fetch error: {e}")
+        sensor_health["open_meteo"] = f"ERROR: {type(e).__name__}"
 
     # 2. GloFAS River Flow
     river_gauges = [(12.87, 75.00), (14.28, 74.45), (14.82, 74.13), (12.45, 75.96)]
@@ -540,13 +583,16 @@ def get_live_radar(refresh: bool = False) -> dict[str, Any]:
             coords=river_gauges, start_date=start_d, end_date=end_d
         )
         raw_readings.extend(q_readings)
+        sensor_health["glofas"] = f"CONNECTED ({len(q_readings)} readings)"
     except Exception as e:
         print(f"[Live] River flow fetch error: {e}")
+        sensor_health["glofas"] = f"ERROR: {type(e).__name__}"
 
     # 3. Civil Alerts (GDACS / SACHET CAP)
     try:
         g_readings = gdacs_adapter.fetch_live_alerts(country="India")
         raw_readings.extend(g_readings)
+        sensor_health["gdacs_sachet"] = f"CONNECTED ({len(g_readings)} active)"
         for gr in g_readings[:3]:
             advisories.append(
                 {
@@ -560,6 +606,7 @@ def get_live_radar(refresh: bool = False) -> dict[str, Any]:
             )
     except Exception as e:
         print(f"[Live] Civil alerts fetch error: {e}")
+        sensor_health["gdacs_sachet"] = f"ERROR: {type(e).__name__}"
 
     # 4. USGS Seismology
     try:
@@ -570,24 +617,50 @@ def get_live_radar(refresh: bool = False) -> dict[str, Any]:
             min_magnitude=2.5,
         )
         raw_readings.extend(u_readings)
+        sensor_health["usgs"] = f"CONNECTED ({len(u_readings)} events)"
     except Exception as e:
         print(f"[Live] USGS fetch error: {e}")
+        sensor_health["usgs"] = f"ERROR: {type(e).__name__}"
 
     # 5. Sentinel-1 SAR (MPC STAC + windowed COG backscatter/water ingestion)
     s1_orbits: list[str] = []
+    s1_latest: dict[str, Any] = {}
     try:
-        s1_meta, s1_readings = sentinel1_adapter.fetch_and_ingest_mpc_scene(
-            bbox=(74.25, 14.48, 74.50, 14.72),
-            start_dt=now_utc - timedelta(days=30),
-            end_dt=now_utc,
-            overview_level=2,
-            step=4,
-            apply_lee_filter=True,
-            adaptive_otsu=True,
-        )
+        try:
+            s1_meta, s1_readings = sentinel1_adapter.fetch_and_ingest_mpc_scene(
+                bbox=(74.25, 14.48, 74.50, 14.72),
+                start_dt=now_utc - timedelta(days=30),
+                end_dt=now_utc,
+                overview_level=2,
+                step=4,
+                apply_lee_filter=True,
+                adaptive_otsu=True,
+            )
+        except Exception:
+            s1_meta, s1_readings = sentinel1_adapter.fetch_and_ingest_mpc_scene(
+                bbox=(74.0, 11.9, 76.0, 15.5),
+                start_dt=now_utc - timedelta(days=30),
+                end_dt=now_utc,
+                overview_level=2,
+                step=4,
+                apply_lee_filter=True,
+                adaptive_otsu=True,
+            )
         raw_readings.extend(s1_readings)
-        s1_orbits = [str(s1_meta.get("scene_id", "Sentinel-1 RTC"))[:36]]
-    except Exception:
+        scene_id = str(s1_meta.get("scene_id", "Sentinel-1 RTC"))
+        s1_orbits = [scene_id[:36]]
+        s1_latest = {
+            "scene_id": scene_id,
+            "timestamp": s1_meta.get("timestamp"),
+            "otsu_threshold_db": s1_meta.get("otsu_threshold_db"),
+            "cells_covered": s1_meta.get("cells_covered"),
+            "bytes_streamed": s1_meta.get("bytes_streamed"),
+            "readings_count": len(s1_readings),
+        }
+        sensor_health["sentinel1_mpc"] = (
+            f"CONNECTED ({s1_meta.get('timestamp', '')[:10]}, {len(s1_readings)} readings)"
+        )
+    except Exception as e1:
         try:
             cdse_start = (now_utc - timedelta(days=30)).strftime("%Y-%m-%dT00:00:00.000Z")
             cdse_end = now_utc.strftime("%Y-%m-%dT23:59:59.000Z")
@@ -598,8 +671,56 @@ def get_live_radar(refresh: bool = False) -> dict[str, Any]:
                 limit=2,
             )
             s1_orbits = [p.get("name", "Sentinel-1 SAR")[:32] for p in s1_products]
-        except Exception as e:
-            print(f"[Live] Sentinel-1 check error: {e}")
+            sensor_health["sentinel1_mpc"] = f"CATALOG ONLY ({len(s1_orbits)} orbits)"
+        except Exception as e2:
+            print(f"[Live] Sentinel-1 check error: {e1}; CDSE fallback error: {e2}")
+            sensor_health["sentinel1_mpc"] = f"ERROR: {type(e1).__name__}"
+
+    # 6. Geostationary Thermal IR (Live 10-min Himawari-9 B13 10.4 um TIR-1 eq.)
+    ir_summary: dict[str, Any] = {}
+    try:
+        ir_meta, ir_readings = insat_adapter.fetch_live_ir(
+            lookback_minutes=90,
+            num_scans=2,
+            bbox=(74.0, 11.9, 76.0, 15.5),
+            stride=1,
+        )
+        raw_readings.extend(ir_readings)
+        scans = ir_meta.get("scans", [])
+        latest_scan = scans[-1] if scans else {}
+        min_tb_k = latest_scan.get("min_tb_k")
+        min_cool = latest_scan.get("min_cooling_k_15min")
+        lag_min = ir_meta.get("lag_minutes")
+        ir_summary = {
+            "provider": ir_meta.get("provider"),
+            "latest_scan_utc": ir_meta.get("latest_scan_utc"),
+            "lag_minutes": lag_min,
+            "min_tb_k": min_tb_k,
+            "min_cooling_k_15min": min_cool,
+            "readings_count": len(ir_readings),
+        }
+        sensor_health["geostationary_ir"] = (
+            f"CONNECTED (Himawari-9 B13, lag {lag_min}m, {len(ir_readings)} readings)"
+        )
+        if (min_tb_k is not None and min_tb_k <= 210.0) or (
+            min_cool is not None and min_cool <= -10.0
+        ):
+            advisories.append(
+                {
+                    "headline": "Deep Convective Cooling / Cloud-Top Alert (10.4 um IR)",
+                    "severity": "WARNING",
+                    "source": "Himawari-9 B13 / INSAT-IR Equiv.",
+                    "lead_time": "10-Min Rapid Scan Nowcast",
+                    "time": now_utc.strftime("%H:%M UTC"),
+                    "action": (
+                        f"Min Tb={min_tb_k} K, max cooling rate={min_cool} K/15min "
+                        "detected across Western Ghats."
+                    ),
+                }
+            )
+    except Exception as e:
+        print(f"[Live] Geostationary IR fetch error: {e}")
+        sensor_health["geostationary_ir"] = f"ERROR: {type(e).__name__}"
 
     # Discretize observations
     observations: list[Observation] = []
@@ -622,7 +743,9 @@ def get_live_radar(refresh: bool = False) -> dict[str, Any]:
         live_hot = HotStore(FakeRedis(), clock=clock, prefix="dashboard_live:")
 
     live_hot.write(observations)
-    assembler = StateAssembler(get_layers(), hot=live_hot, clock=clock)
+    assembler = StateAssembler(
+        get_layers(), hot=live_hot, imagery=get_imagery(), spec=v3_spec, clock=clock
+    )
 
     # Scan active cells
     top_cells: list[dict[str, Any]] = []
@@ -637,7 +760,7 @@ def get_live_radar(refresh: bool = False) -> dict[str, Any]:
     layers = get_layers()
     for c in monitored_cells:
         if c in grid:
-            m = assembler.get_state(c, tier="hot").as_mapping(v1_spec)
+            m = assembler.get_state(c, tier="hot").as_mapping(v3_spec)
             lat_c, lon_c = grid.cell_to_latlng(c)
             feat_c = layers.get(c)
 
@@ -649,6 +772,11 @@ def get_live_radar(refresh: bool = False) -> dict[str, Any]:
 
             cs_raw = m.get("compound_saturation", 0.0)
             cs = round(0.0 if math.isnan(cs_raw) else float(cs_raw), 2)
+
+            tb_raw = m.get("insat_cloud_top_tb__1h", float("nan"))
+            cool_raw = m.get("insat_convective_cooling_rate__1h", float("nan"))
+            sar_w_raw = m.get("sar_water_fraction__7d", float("nan"))
+            sar_db_raw = m.get("sar_vh_backscatter_db__7d", float("nan"))
 
             slope_c = (
                 float(feat_c.slope_deg)
@@ -671,6 +799,18 @@ def get_live_radar(refresh: bool = False) -> dict[str, Any]:
                     "soil_moisture": sm,
                     "compound_saturation": cs,
                     "slope_shear_risk": shear,
+                    "insat_cloud_top_tb_k": (
+                        round(float(tb_raw), 2) if not math.isnan(tb_raw) else None
+                    ),
+                    "insat_cooling_rate": (
+                        round(float(cool_raw), 2) if not math.isnan(cool_raw) else None
+                    ),
+                    "sar_water_fraction": (
+                        round(float(sar_w_raw), 3) if not math.isnan(sar_w_raw) else None
+                    ),
+                    "sar_vh_db": (
+                        round(float(sar_db_raw), 2) if not math.isnan(sar_db_raw) else None
+                    ),
                     "threat_level": "WARNING"
                     if cs > 40.0
                     else ("ADVISORY" if cs > 15.0 else "NORMAL"),
@@ -696,15 +836,11 @@ def get_live_radar(refresh: bool = False) -> dict[str, Any]:
         "observations_count": len(observations),
         "ingest_time_ms": ingest_time_ms,
         "sentinel1_orbits": s1_orbits,
+        "sentinel1_latest": s1_latest,
+        "ir_summary": ir_summary,
         "top_cells": top_cells,
         "advisories": advisories,
-        "sensor_health": {
-            "open_meteo": "CONNECTED",
-            "glofas": "CONNECTED",
-            "gdacs_sachet": "CONNECTED",
-            "usgs": "CONNECTED",
-            "sentinel1_cdse": "CONNECTED",
-        },
+        "sensor_health": sensor_health,
     }
 
     return live_radar_cache

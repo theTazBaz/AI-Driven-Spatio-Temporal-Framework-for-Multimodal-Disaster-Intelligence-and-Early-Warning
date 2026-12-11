@@ -12,13 +12,21 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from typing import Any
+
+import httpx
 
 from disaster_intel.adapters.base import (
     AdapterMetrics,
     ParseError,
     SourceAdapter,
+)
+from disaster_intel.adapters.himawari_hsd import (
+    DEFAULT_HIMAWARI_SEGMENT,
+    HIMAWARI_S3_URL_TEMPLATE,
+    parse_himawari_hsd_to_grid,
+    sample_2d_ir_swath,
 )
 from disaster_intel.clock import Clock, SystemClock
 from disaster_intel.grid import CoastalGrid
@@ -193,11 +201,12 @@ class INSATAdapter(SourceAdapter):
             self._history[coord_key] = (ts, tb_k)
 
             geom = PointGeometry(lat=p_lat, lon=p_lon)
+            src_name = str(payload.get("source") or self.source_name)
 
             # 1. Cloud-top brightness temperature
             readings.append(
                 RawReading(
-                    source=self.source_name,
+                    source=src_name,
                     variable="insat_cloud_top_tb",
                     value=tb_k,
                     timestamp=ts,
@@ -209,7 +218,7 @@ class INSATAdapter(SourceAdapter):
             # 2. Convective cooling rate
             readings.append(
                 RawReading(
-                    source=self.source_name,
+                    source=src_name,
                     variable="insat_convective_cooling_rate",
                     value=cooling_rate,
                     timestamp=ts,
@@ -293,8 +302,8 @@ class INSATAdapter(SourceAdapter):
                 scale = float(tags.get("scale_factor", 0.01 if chosen_var == "irwin_cdr" else 1.0))
                 offset = float(tags.get("add_offset", 200.0 if chosen_var == "irwin_cdr" else 0.0))
 
-            lats = self._read_1d_axis(path, ("lat", "Latitude", "latitude"))
-            lons = self._read_1d_axis(path, ("lon", "Longitude", "longitude"))
+            lats = self._read_axis_array(path, ("lat", "Latitude", "latitude"))
+            lons = self._read_axis_array(path, ("lon", "Longitude", "longitude"))
             if lats is None or lons is None:
                 if geo_bounds is not None:
                     b_w, b_s, b_e, b_n = geo_bounds
@@ -303,37 +312,59 @@ class INSATAdapter(SourceAdapter):
                 lats = np.linspace(b_s, b_n, arr.shape[0])
                 lons = np.linspace(b_w, b_e, arr.shape[1])
 
-            lat_indices = np.where((lats >= min_lat) & (lats <= max_lat))[0][::step]
-            lon_indices = np.where((lons >= min_lon) & (lons <= max_lon))[0][::step]
-
             pixel_items: list[dict[str, float]] = []
-            dlat = float(abs(lats[1] - lats[0])) if len(lats) > 1 else 0.04
-            if dlat > 0.025 and len(lat_indices) > 0 and len(lon_indices) > 0:
-                # Coarse geostationary grid (>2.5km): bilinearly sample at active H3 cell centers
-                for cell in self.grid.cells:
-                    clat, clon = self.grid.cell_to_latlng(cell)
-                    if not (min_lat <= clat <= max_lat and min_lon <= clon <= max_lon):
-                        continue
-                    tb_k = self._sample_grid_bilinear(
-                        arr, lats, lons, clat, clon, scale, offset, fill_val
-                    )
-                    if (
-                        tb_k is not None
-                        and MIN_VALID_TEMPERATURE_K <= tb_k <= MAX_VALID_TEMPERATURE_K
-                    ):
-                        pixel_items.append({"lat": clat, "lon": clon, "cloud_top_tb": tb_k})
+            if (
+                lats.ndim == 2
+                and lons.ndim == 2
+                and lats.shape == arr.shape
+                and lons.shape == arr.shape
+            ):
+                # Geostationary / irregular 2D swath (e.g. ISRO MOSDAC 3DIMG_L1B_STD HDF5)
+                valid_px = np.isfinite(arr) & (np.abs(arr - fill_val) > 1e-6)
+                tb_grid = np.where(valid_px, arr * scale + offset, np.nan)
+                valid_tb = (
+                    (tb_grid >= MIN_VALID_TEMPERATURE_K) & (tb_grid <= MAX_VALID_TEMPERATURE_K)
+                )
+                pixel_items = sample_2d_ir_swath(
+                    np.where(valid_tb, tb_grid, np.nan),
+                    lats,
+                    lons,
+                    grid=self.grid,
+                    bbox=(min_lon, min_lat, max_lon, max_lat),
+                )
             else:
-                for r in lat_indices:
-                    p_lat = float(lats[r])
-                    for c in lon_indices:
-                        raw_v = float(arr[r, c])
-                        if not math.isfinite(raw_v) or abs(raw_v - fill_val) < 1e-6:
+                lats_1d = lats.ravel()
+                lons_1d = lons.ravel()
+                lat_indices = np.where((lats_1d >= min_lat) & (lats_1d <= max_lat))[0][::step]
+                lon_indices = np.where((lons_1d >= min_lon) & (lons_1d <= max_lon))[0][::step]
+
+                dlat = float(abs(lats_1d[1] - lats_1d[0])) if len(lats_1d) > 1 else 0.04
+                if dlat > 0.025 and len(lat_indices) > 0 and len(lon_indices) > 0:
+                    # Coarse geostationary grid (>2.5 km): bilinearly sample at H3 centroids
+                    for cell in self.grid.cells:
+                        clat, clon = self.grid.cell_to_latlng(cell)
+                        if not (min_lat <= clat <= max_lat and min_lon <= clon <= max_lon):
                             continue
-                        tb_k = raw_v * scale + offset
-                        if MIN_VALID_TEMPERATURE_K <= tb_k <= MAX_VALID_TEMPERATURE_K:
-                            pixel_items.append(
-                                {"lat": p_lat, "lon": float(lons[c]), "cloud_top_tb": tb_k}
-                            )
+                        tb_k = self._sample_grid_bilinear(
+                            arr, lats_1d, lons_1d, clat, clon, scale, offset, fill_val
+                        )
+                        if (
+                            tb_k is not None
+                            and MIN_VALID_TEMPERATURE_K <= tb_k <= MAX_VALID_TEMPERATURE_K
+                        ):
+                            pixel_items.append({"lat": clat, "lon": clon, "cloud_top_tb": tb_k})
+                else:
+                    for r in lat_indices:
+                        p_lat = float(lats_1d[r])
+                        for c in lon_indices:
+                            raw_v = float(arr[r, c])
+                            if not math.isfinite(raw_v) or abs(raw_v - fill_val) < 1e-6:
+                                continue
+                            tb_k = raw_v * scale + offset
+                            if MIN_VALID_TEMPERATURE_K <= tb_k <= MAX_VALID_TEMPERATURE_K:
+                                pixel_items.append(
+                                    {"lat": p_lat, "lon": float(lons_1d[c]), "cloud_top_tb": tb_k}
+                                )
 
             return self.parse_payload({"timestamp": ts.isoformat(), "readings": pixel_items})
         finally:
@@ -393,17 +424,24 @@ class INSATAdapter(SourceAdapter):
         return weighted_sum / weight_total
 
     @staticmethod
-    def _read_1d_axis(file_path: Any, names: tuple[str, ...]) -> Any:
+    def _read_axis_array(file_path: Any, names: tuple[str, ...]) -> Any:
         import numpy as np
         import rasterio
 
         for name in names:
-            try:
-                with rasterio.open(f'HDF5:"{file_path}"://{name}') as axis_src:
-                    return axis_src.read(1).ravel().astype(np.float64)
-            except Exception:
-                continue
+            for uri in (f'HDF5:"{file_path}"://{name}', f"NETCDF:{file_path}:{name}"):
+                try:
+                    with rasterio.open(uri) as axis_src:
+                        raw = np.squeeze(axis_src.read(1)).astype(np.float64)
+                        return raw.ravel() if raw.ndim == 1 else raw
+                except Exception:
+                    continue
         return None
+
+    @staticmethod
+    def _read_1d_axis(file_path: Any, names: tuple[str, ...]) -> Any:
+        arr = INSATAdapter._read_axis_array(file_path, names)
+        return None if arr is None else arr.ravel()
 
     def process_geotiff(
         self,
@@ -521,6 +559,128 @@ class INSATAdapter(SourceAdapter):
             "bbox": list(bbox or (73.96, 11.86, 76.04, 15.53)),
             "scans": scans_meta,
             "zero_disk_retention": ephemeral,
+            "total_readings": len(all_readings),
+        }
+        return meta, all_readings
+
+    def process_himawari_hsd(
+        self,
+        raw_bytes: bytes,
+        timestamp: datetime,
+        bbox: tuple[float, float, float, float] | None = None,
+        stride: int = 1,
+        source: str = "himawari-9-b13",
+    ) -> list[RawReading]:
+        """Parse an in-memory Himawari-9 AHI Band 13 HSD segment into RawReadings."""
+        ts_utc = timestamp.astimezone(UTC)
+        _, pixel_items = parse_himawari_hsd_to_grid(
+            raw_bytes,
+            scan_time=ts_utc,
+            grid=self.grid,
+            bbox=bbox,
+            stride=stride,
+        )
+        if not pixel_items:
+            return []
+        return self.parse_payload(
+            {
+                "timestamp": ts_utc.isoformat(),
+                "source": source,
+                "readings": pixel_items,
+            }
+        )
+
+    def fetch_live_ir(
+        self,
+        lookback_minutes: int = 90,
+        num_scans: int = 2,
+        bbox: tuple[float, float, float, float] | None = None,
+        stride: int = 1,
+        timeout: float = 30.0,
+    ) -> tuple[dict[str, Any], list[RawReading]]:
+        """Stream live 10-minute 10.4 um IR scans (NOAA/JMA Himawari-9 B13) into memory.
+
+        Walks backward across 10-minute slots from the current UTC clock (handling day/month
+        rollovers cleanly), downloads up to ``num_scans`` compressed HSD segments strictly
+        in memory (Zero Disk Retention), and processes them in chronological order so
+        convective cooling rates (dT_B / dt in K/15min) are computed across scans.
+        """
+        now_utc = self.clock.now().astimezone(UTC)
+        anchor = now_utc.replace(minute=(now_utc.minute // 10) * 10, second=0, microsecond=0)
+        max_slots = max(2, lookback_minutes // 10) + 1
+
+        downloaded: list[tuple[datetime, str, bytes]] = []
+        with httpx.Client(timeout=timeout, follow_redirects=True) as client:
+            for step_idx in range(max_slots):
+                slot = anchor - timedelta(minutes=10 * step_idx)
+                url = HIMAWARI_S3_URL_TEMPLATE.format(
+                    year=slot.year,
+                    month=slot.month,
+                    day=slot.day,
+                    hour=slot.hour,
+                    minute=slot.minute,
+                    seg=DEFAULT_HIMAWARI_SEGMENT,
+                )
+                try:
+                    resp = client.get(url)
+                    if resp.status_code != 200 or not resp.content:
+                        continue
+                    downloaded.append((slot, url, resp.content))
+                    if len(downloaded) >= num_scans:
+                        break
+                except httpx.HTTPError:
+                    continue
+
+        if not downloaded:
+            raise RuntimeError(
+                f"No live geostationary IR scans found in past {lookback_minutes} min "
+                f"(checked {max_slots} Himawari-9 S0410 slots ending at {anchor.isoformat()})"
+            )
+
+        # Process chronologically (oldest -> newest) so cooling rate dTb/dt has prior state.
+        downloaded.sort(key=lambda item: item[0])
+
+        all_readings: list[RawReading] = []
+        scans_meta: list[dict[str, Any]] = []
+        for slot_ts, url, raw_bytes in downloaded:
+            scan_readings = self.process_himawari_hsd(
+                raw_bytes,
+                timestamp=slot_ts,
+                bbox=bbox,
+                stride=stride,
+                source="himawari-9-b13",
+            )
+            all_readings.extend(scan_readings)
+            tbs = [r.value for r in scan_readings if r.variable == "insat_cloud_top_tb"]
+            cools = [
+                r.value for r in scan_readings if r.variable == "insat_convective_cooling_rate"
+            ]
+            scans_meta.append(
+                {
+                    "timestamp": slot_ts.isoformat(),
+                    "url": url,
+                    "bytes_streamed": len(raw_bytes),
+                    "pixels_in_bbox": len(tbs),
+                    "min_tb_k": round(min(tbs), 2) if tbs else None,
+                    "mean_tb_k": round(sum(tbs) / len(tbs), 2) if tbs else None,
+                    "min_cooling_k_15min": round(min(cools), 3) if cools else None,
+                }
+            )
+
+        latest_ts = downloaded[-1][0]
+        lag_min = round((now_utc - latest_ts).total_seconds() / 60.0, 1)
+        meta: dict[str, Any] = {
+            "provider": "NOAA/JMA Himawari-9 AHI Band 13 (10.407 um TIR-1 eq.)",
+            "mosdac_note": (
+                "ISRO MOSDAC/IMD live endpoints require portal login (401/Keycloak); "
+                "using unauthenticated real-time 10-min Himawari-9 Band 13 (10.407 um, "
+                "all 5,930 H3 cells in segment S0410)."
+            ),
+            "bbox": list(bbox) if bbox is not None else "full_coastal_grid",
+            "latest_scan_utc": latest_ts.isoformat(),
+            "lag_minutes": lag_min,
+            "scans": scans_meta,
+            "zero_disk_retention": True,
             "total_readings": len(all_readings),
         }
         return meta, all_readings

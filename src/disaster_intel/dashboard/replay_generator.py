@@ -25,7 +25,7 @@ from disaster_intel.clock import FakeClock
 from disaster_intel.discretizers import SpatialDiscretizer
 from disaster_intel.grid import CoastalGrid
 from disaster_intel.ground_truth.catalog import GroundTruthCatalog
-from disaster_intel.models import Observation, RawReading
+from disaster_intel.models import Observation, RawReading, compute_idempotency_key
 from disaster_intel.state import FeatureSpec, StateAssembler, StaticLayers
 from disaster_intel.storage import FakeRedis, HotStore
 
@@ -155,10 +155,62 @@ def generate_replay_for_event(
 
     # Stream into hot store using FakeRedis
     start_dt = hours[0]
+    end_dt = hours[-1]
     clock = FakeClock(start_dt)
     fake_redis = FakeRedis()
     hot = HotStore(fake_redis, clock=clock, prefix=f"replay:{event_cfg.event_id}:")
-    assembler = StateAssembler(layers, hot=hot, clock=clock)
+    assembler = StateAssembler(layers, hot=hot, spec=spec, clock=clock)
+
+    # Load verified historical satellite telemetry (GridSat-B1 IR & Sentinel-1 SAR) when available
+    sat_obs_by_hour: dict[datetime, list[Observation]] = defaultdict(list)
+    satellite_evidence: dict[str, Any] = {}
+    hist_dir = PROJECT_ROOT / "data" / "historical"
+
+    ir_file = hist_dir / f"gridsat_ir_{event_cfg.event_id}.json"
+    ir_count = 0
+    if ir_file.is_file():
+        ir_payload = json.loads(ir_file.read_text(encoding="utf-8"))
+        satellite_evidence["geostationary_ir"] = ir_payload.get("meta", {})
+        for row in ir_payload.get("observations", []):
+            obs_ts = datetime.fromisoformat(row["timestamp"]).astimezone(UTC)
+            obs_hour = obs_ts.replace(minute=0, second=0, microsecond=0)
+            if start_dt <= obs_hour <= end_dt:
+                obs = Observation(
+                    cell=row["cell"],
+                    source=row["source"],
+                    variable=row["variable"],
+                    value=float(row["value"]),
+                    unit=row["unit"],
+                    timestamp=obs_ts,
+                    idempotency_key=compute_idempotency_key(
+                        row["cell"], row["variable"], row["source"], obs_ts
+                    ),
+                )
+                sat_obs_by_hour[obs_hour].append(obs)
+                ir_count += 1
+
+    sar_file = hist_dir / f"sentinel1_{event_cfg.event_id}.json"
+    sar_count = 0
+    if sar_file.is_file():
+        sar_payload = json.loads(sar_file.read_text(encoding="utf-8"))
+        satellite_evidence["sentinel1_sar"] = sar_payload.get("meta", {})
+        for row in sar_payload.get("observations", []):
+            obs_ts = datetime.fromisoformat(row["timestamp"]).astimezone(UTC)
+            obs_hour = obs_ts.replace(minute=0, second=0, microsecond=0)
+            if start_dt <= obs_hour <= end_dt:
+                obs = Observation(
+                    cell=row["cell"],
+                    source=row["source"],
+                    variable=row["variable"],
+                    value=float(row["value"]),
+                    unit=row["unit"],
+                    timestamp=obs_ts,
+                    idempotency_key=compute_idempotency_key(
+                        row["cell"], row["variable"], row["source"], obs_ts
+                    ),
+                )
+                sat_obs_by_hour[obs_hour].append(obs)
+                sar_count += 1
 
     metric_keys = ["p1", "p6", "p24", "p72", "p7d", "sm", "cs"]
     metric_feature_map = {
@@ -224,6 +276,8 @@ def generate_replay_for_event(
         batch: list[Observation] = []
         for rr in by_hour[ts]:
             batch.extend(disc.discretize(rr))
+        if ts in sat_obs_by_hour:
+            batch.extend(sat_obs_by_hour[ts])
         obs_count += len(batch)
         hot.write(batch)
 
@@ -235,6 +289,9 @@ def generate_replay_for_event(
                 p24_val = m_curr.get("precipitation__24h", 0.0)
                 sm_val = m_curr.get("soil_moisture_rootzone__24h", 0.0)
                 cs_val = m_curr.get("compound_saturation", 0.0)
+                tb_val = m_curr.get("insat_cloud_top_tb__6h", float("nan"))
+                cool_val = m_curr.get("insat_convective_cooling_rate__6h", float("nan"))
+                sar_val = m_curr.get("sar_water_fraction__7d", float("nan"))
                 timeseries_data[inspect_c].append(
                     {
                         "t": ts.strftime("%Y-%m-%d %H:%M"),
@@ -242,6 +299,9 @@ def generate_replay_for_event(
                         "p24": round(0.0 if math.isnan(p24_val) else float(p24_val), 2),
                         "sm": round(0.0 if math.isnan(sm_val) else float(sm_val), 3),
                         "cs": round(0.0 if math.isnan(cs_val) else float(cs_val), 2),
+                        "tb": None if math.isnan(tb_val) else round(float(tb_val), 2),
+                        "cool": None if math.isnan(cool_val) else round(float(cool_val), 2),
+                        "sar_w": None if math.isnan(sar_val) else round(float(sar_val), 3),
                     }
                 )
 
@@ -284,9 +344,12 @@ def generate_replay_for_event(
         "frames": frames,
         "positive_cells": positive_cells_list,
         "timeseries": timeseries_data,
+        "satellite_evidence": satellite_evidence,
         "benchmarks": {
             "cells_count": len(sorted_cells),
             "observations_fanned_out": obs_count,
+            "ir_observations_ingested": ir_count,
+            "sar_observations_ingested": sar_count,
             "stream_duration_sec": round(elapsed_s, 2),
             "frames_count": len(frames),
             "step_hours": step_h,
@@ -302,7 +365,7 @@ def generate_all_replays() -> None:
     grid = CoastalGrid(use_cache=True)
     disc = SpatialDiscretizer(grid=grid)
     layers = StaticLayers.load()
-    spec = FeatureSpec.v1()
+    spec = FeatureSpec.v3()
     gt_catalog = GroundTruthCatalog(grid=grid)
 
     for cfg in EVENTS:

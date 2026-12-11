@@ -500,6 +500,7 @@ class Sentinel1Adapter(SourceAdapter):
             "collections": ["sentinel-1-rtc"],
             "bbox": list(bbox),
             "datetime": dt_range,
+            "sortby": [{"field": "properties.datetime", "direction": "desc"}],
             "limit": limit,
         }
         try:
@@ -545,17 +546,34 @@ class Sentinel1Adapter(SourceAdapter):
         if "vh" not in assets:
             raise SourceError(f"Scene {item.get('id')} missing 'vh' COG asset")
 
+        # Intersect requested bbox with item footprint; keep COG stream bounded (~<=0.6 deg)
+        read_bbox = bbox
+        item_bbox = item.get("bbox")
+        if isinstance(item_bbox, list) and len(item_bbox) >= 4:
+            ix0 = max(bbox[0], float(item_bbox[0]))
+            iy0 = max(bbox[1], float(item_bbox[1]))
+            ix1 = min(bbox[2], float(item_bbox[2]))
+            iy1 = min(bbox[3], float(item_bbox[3]))
+            if ix1 > ix0 and iy1 > iy0:
+                if (ix1 - ix0) > 0.6:
+                    mid_x = 0.5 * (ix0 + ix1)
+                    ix0, ix1 = mid_x - 0.3, mid_x + 0.3
+                if (iy1 - iy0) > 0.6:
+                    mid_y = 0.5 * (iy0 + iy1)
+                    iy0, iy1 = mid_y - 0.3, mid_y + 0.3
+                read_bbox = (ix0, iy0, ix1, iy1)
+
         with httpx.Client(follow_redirects=True, timeout=120.0) as client:
             token = get_mpc_sas_token("sentinel-1-rtc", client)
             signed_vh = sign_mpc_href(str(assets["vh"]["href"]), token)
             vh_raw, cog_meta = read_cog_window(
-                signed_vh, bbox, overview_level=overview_level, client=client
+                signed_vh, read_bbox, overview_level=overview_level, client=client
             )
             vv_raw: Any = None
             if "vv" in assets:
                 signed_vv = sign_mpc_href(str(assets["vv"]["href"]), token)
                 vv_raw, _ = read_cog_window(
-                    signed_vv, bbox, overview_level=overview_level, client=client
+                    signed_vv, read_bbox, overview_level=overview_level, client=client
                 )
 
         vh_filt = (

@@ -23,11 +23,13 @@ from pathlib import Path
 
 from disaster_intel.adapters.gdacs import GDACSAdapter
 from disaster_intel.adapters.glofas import GloFASAdapter
+from disaster_intel.adapters.insat import INSATAdapter
 from disaster_intel.adapters.open_meteo import OpenMeteoAdapter
 from disaster_intel.adapters.sentinel1 import Sentinel1Adapter
 from disaster_intel.adapters.usgs import USGSAdapter
 from disaster_intel.clock import SystemClock
 from disaster_intel.discretizers import SpatialDiscretizer
+from disaster_intel.evaluation import DefaultImageryLookup
 from disaster_intel.grid import CoastalGrid
 from disaster_intel.models import Observation, RawReading, VariableCatalog
 from disaster_intel.state import FeatureSpec, StateAssembler, StaticLayers
@@ -96,6 +98,7 @@ def run_live_cycle(
     gdacs_adapter: GDACSAdapter,
     usgs_adapter: USGSAdapter,
     sentinel1_adapter: Sentinel1Adapter,
+    insat_adapter: INSATAdapter,
     sink: TeeSink,
     assembler: StateAssembler,
     spec: FeatureSpec,
@@ -108,12 +111,24 @@ def run_live_cycle(
 
     raw_readings: list[RawReading] = []
 
-    # 1. Fetch live weather telemetry (Open-Meteo)
-    nodes_to_poll = list(discretizer.fan_out.unique_nodes[:max_weather_nodes])
+    # 1. Fetch live weather telemetry (Open-Meteo, prioritize focal nodes + past_days=3 for 72h)
+    focal_nodes = [
+        (14.6036, 74.3712),
+        (12.42, 75.74),
+        (13.34, 74.74),
+        (14.80, 74.13),
+    ]
+    nodes_to_poll = focal_nodes[:max_weather_nodes]
+    if len(nodes_to_poll) < max_weather_nodes:
+        for node in discretizer.fan_out.unique_nodes:
+            if node not in nodes_to_poll:
+                nodes_to_poll.append(node)
+                if len(nodes_to_poll) >= max_weather_nodes:
+                    break
     try:
         w_readings = weather_adapter.fetch_grid_nodes(
             coords=nodes_to_poll,
-            past_days=1,
+            past_days=3,
             forecast_days=0,
         )
         raw_readings.extend(w_readings)
@@ -168,22 +183,69 @@ def run_live_cycle(
     except Exception as e:
         print(f"  [!] USGS fetch failed: {e}")
 
-    # 5. Check Copernicus CDSE catalog for recent Sentinel-1 SAR radar passes
+    # 5. Sentinel-1 SAR (Planetary Computer RTC backscatter/water ingestion + CDSE fallback)
     try:
-        cdse_start = (now_utc - timedelta(days=365)).strftime("%Y-%m-%dT00:00:00.000Z")
-        cdse_end = now_utc.strftime("%Y-%m-%dT23:59:59.000Z")
-        s1_products = sentinel1_adapter.query_cdse_catalog(
-            bbox=(11.9, 74.0, 15.5, 76.0),
-            start_date=cdse_start,
-            end_date=cdse_end,
-            limit=2,
+        try:
+            s1_meta, s1_readings = sentinel1_adapter.fetch_and_ingest_mpc_scene(
+                bbox=(74.25, 14.48, 74.50, 14.72),
+                start_dt=now_utc - timedelta(days=30),
+                end_dt=now_utc,
+                overview_level=2,
+                step=4,
+                apply_lee_filter=True,
+                adaptive_otsu=True,
+            )
+        except Exception:
+            s1_meta, s1_readings = sentinel1_adapter.fetch_and_ingest_mpc_scene(
+                bbox=(74.0, 11.9, 76.0, 15.5),
+                start_dt=now_utc - timedelta(days=30),
+                end_dt=now_utc,
+                overview_level=2,
+                step=4,
+                apply_lee_filter=True,
+                adaptive_otsu=True,
+            )
+        raw_readings.extend(s1_readings)
+        print(
+            f"  - Sentinel-1 SAR     : {len(s1_readings)} RTC readings "
+            f"(scene={str(s1_meta.get('scene_id', 'MPC'))[:32]}, "
+            f"Otsu={s1_meta.get('otsu_threshold_db', -18.0)} dB)"
         )
-        print(f"  - Sentinel-1 SAR     : {len(s1_products)} radar orbits cataloged")
-        for p in s1_products:
-            p_date = p.get("content_date", {}).get("Start", "N/A")[:10]
-            print(f"    * Orbit: {p['name'][:35]}... (Acquired: {p_date})")
+    except Exception as e1:
+        try:
+            cdse_start = (now_utc - timedelta(days=365)).strftime("%Y-%m-%dT00:00:00.000Z")
+            cdse_end = now_utc.strftime("%Y-%m-%dT23:59:59.000Z")
+            s1_products = sentinel1_adapter.query_cdse_catalog(
+                bbox=(74.0, 11.9, 76.0, 15.5),
+                start_date=cdse_start,
+                end_date=cdse_end,
+                limit=2,
+            )
+            print(f"  - Sentinel-1 SAR     : {len(s1_products)} CDSE orbits (MPC fallback: {e1})")
+            for p in s1_products:
+                p_date = p.get("content_date", {}).get("Start", "N/A")[:10]
+                print(f"    * Orbit: {p['name'][:35]}... (Acquired: {p_date})")
+        except Exception as e2:
+            print(f"  [!] Sentinel-1 ingestion failed (MPC={e1}, CDSE={e2})")
+
+    # 6. Geostationary Thermal IR (Live 10-min Himawari-9 B13 10.4 um TIR-1 eq.)
+    try:
+        ir_meta, ir_readings = insat_adapter.fetch_live_ir(
+            lookback_minutes=90,
+            num_scans=2,
+            bbox=(74.0, 11.9, 76.0, 15.5),
+            stride=1,
+        )
+        raw_readings.extend(ir_readings)
+        latest_ir = ir_meta["scans"][-1] if ir_meta.get("scans") else {}
+        print(
+            f"  - Geostationary IR   : {len(ir_readings)} TIR-1 readings "
+            f"(scan={ir_meta.get('latest_scan_utc')}, lag={ir_meta.get('lag_minutes')}m, "
+            f"min_tb={latest_ir.get('min_tb_k')} K, "
+            f"cool={latest_ir.get('min_cooling_k_15min')} K/15m)"
+        )
     except Exception as e:
-        print(f"  [!] Sentinel-1 CDSE catalog check: {e}")
+        print(f"  [!] Geostationary IR fetch failed: {e}")
 
     # 6. Discretize and stream into dual-tier sink
     t0 = time.perf_counter()
@@ -216,25 +278,48 @@ def run_live_cycle(
             cs = feat_map.get("compound_saturation", float("nan"))
             shear = feat_map.get("slope_shear_risk", float("nan"))
             p24 = feat_map.get("precipitation__24h", float("nan"))
+            tb1 = feat_map.get("insat_cloud_top_tb__1h", float("nan"))
+            cool1 = feat_map.get("insat_convective_cooling_rate__1h", float("nan"))
+            sar_w = feat_map.get("sar_water_fraction__7d", float("nan"))
 
-            if not math.isnan(cs) and cs > 0.0:
-                high_risk_cells.append((cell, cs, shear, p24))
+            has_weather = not math.isnan(cs)
+            sort_key = (
+                1 if has_weather else 0,
+                0.0 if math.isnan(cs) else float(cs),
+                0.0 if math.isnan(shear) else float(shear),
+                -(999.0 if math.isnan(tb1) else float(tb1)),
+            )
+            if has_weather or not math.isnan(tb1):
+                high_risk_cells.append((sort_key, cell, cs, shear, p24, tb1, cool1, sar_w))
         except Exception:
             continue
 
-    high_risk_cells.sort(key=lambda x: x[1], reverse=True)
+    high_risk_cells.sort(key=lambda x: x[0], reverse=True)
 
+    imagery_lookup = DefaultImageryLookup()
     print("\n  [EARLY WARNING RADAR: Top Evaluated Cells]")
     if high_risk_cells:
-        for idx, (c, cs_val, shear_val, p24_val) in enumerate(high_risk_cells[:3], 1):
+        for idx, (_, c, cs_val, shear_val, p24_val, tb1_val, cool1_val, sar_w_val) in enumerate(
+            high_risk_cells[:3], 1
+        ):
             lat, lon = grid.cell_to_latlng(c)
-            level = "CRITICAL" if cs_val > 100.0 else ("WARNING" if cs_val > 50.0 else "ADVISORY")
+            cs_num = 0.0 if math.isnan(cs_val) else cs_val
+            level = (
+                "CRITICAL"
+                if cs_num > 100.0
+                else ("WARNING" if cs_num > 50.0 else "ADVISORY")
+            )
+            emb = imagery_lookup.get_features(c, now_utc)
+            e0 = emb.get("embedding_00", float("nan"))
+            e1 = emb.get("embedding_01", float("nan"))
+            e2 = emb.get("embedding_02", float("nan"))
             print(f"    {idx}. Cell {c} ({lat:.3f}N, {lon:.3f}E) [{level}]")
             print(f"       Compound Saturation : {cs_val:6.2f} (sm_root * precip_72h)")
             print(f"       Slope Shear Risk    : {shear_val:6.2f} (slope_deg * gsi_idx)")
             print(f"       24h Rainfall        : {p24_val:6.2f} mm")
-    else:
-        print("    All surveyed cells currently within normal baseline thresholds.")
+            print(f"       Cloud-Top Tb (1h)   : {tb1_val:6.2f} K | Cool: {cool1_val:6.2f} K/15m")
+            print(f"       SAR Water Frac (7d) : {sar_w_val:6.3f}")
+            print(f"       Clay v1 PCA [0..2]  : [{e0:.4f}, {e1:.4f}, {e2:.4f}]")
 
     return {
         "raw_readings": len(raw_readings),
@@ -270,6 +355,7 @@ def main() -> None:
     gdacs_adapter = GDACSAdapter(grid=grid, clock=clock)
     usgs_adapter = USGSAdapter(clock=clock)
     sentinel1_adapter = Sentinel1Adapter(grid=grid, clock=clock)
+    insat_adapter = INSATAdapter(grid=grid, clock=clock)
 
     # Initialize live stores (resilient fallback if local Docker engine is stopped)
     try:
@@ -296,7 +382,9 @@ def main() -> None:
 
     layers = StaticLayers.load()
     spec = FeatureSpec.v3()
-    assembler = StateAssembler(layers, hot=hot, cold=cold, spec=spec, clock=clock)
+    assembler = StateAssembler(
+        layers, hot=hot, cold=cold, spec=spec, clock=clock
+    )
 
     print("  [LIVE INITIALIZATION COMPLETE]")
     print(f"  - Study Grid           : {len(grid):,} H3 Res-7 cells initialized")
@@ -316,6 +404,7 @@ def main() -> None:
             gdacs_adapter=gdacs_adapter,
             usgs_adapter=usgs_adapter,
             sentinel1_adapter=sentinel1_adapter,
+            insat_adapter=insat_adapter,
             sink=sink,
             assembler=assembler,
             spec=spec,
@@ -334,6 +423,7 @@ def main() -> None:
                 gdacs_adapter=gdacs_adapter,
                 usgs_adapter=usgs_adapter,
                 sentinel1_adapter=sentinel1_adapter,
+                insat_adapter=insat_adapter,
                 sink=sink,
                 assembler=assembler,
                 spec=spec,

@@ -451,6 +451,8 @@ SOURCE_TO_DATA_ORIGIN: dict[str, str] = {
     "era5": "REANALYSIS_ERA5",
     "sentinel-1": "SATELLITE_SAR",
     "insat-3d": "SATELLITE_INSAT",
+    "himawari": "SATELLITE_INSAT",
+    "gridsat": "SATELLITE_INSAT",
     "glofas": "HYDROLOGY_GLOFAS",
     "usgs": "SEISMIC_USGS",
     "gdacs": "CIVIL_ALERT_GDACS",
